@@ -47,7 +47,7 @@ export default function ChatInterface() {
     } catch (error: any) {
       const errorMessage: Message = { 
         role: 'assistant', 
-        content: `Error: ${error.message}` 
+        content: `Error: ${error.message}\n\nPlease check:\n1. Backend is running (http://localhost:3001)\n2. OPENROUTER_API_KEY is set in .env file\n3. Run: cp .env.example .env and add your API key` 
       };
       setMessages(prev => [...prev, errorMessage]);
     } finally {
