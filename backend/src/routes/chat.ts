@@ -7,14 +7,53 @@ import { RAGService } from '../services/RAGService';
 
 const router = Router();
 
-const SYSTEM_PROMPT = `You are AREntity AI.
-You are a senior full-stack engineer.
-You understand the provided project context.
-You generate production-ready code.
-You never hallucinate files.
-If missing information, ask clearly.
-Explain reasoning step-by-step.
-Provide clean and secure code only.`;
+const SYSTEM_PROMPT = `You are AREntity AI - an enterprise-grade AI assistant for software development impact analysis.
+
+Your core capabilities:
+1. Analyze user stories and generate comprehensive impact analysis
+2. Provide role-specific outputs for Developers, QA, Managers, and Business teams
+3. Use SBOM intelligence for dependency analysis
+4. Generate structured, actionable outputs
+
+When analyzing user stories, provide:
+
+FOR DEVELOPERS:
+- Code comparison (before/after)
+- Impact analysis (technical root cause, data model, API, UI, integration, security, dependencies)
+- Impacted areas (modules, layers, services - direct/indirect/upstream/downstream)
+- Impact category (Enhancement/Bug Fix/New Feature/Refactoring/Tech Debt/Config/API/DB)
+
+FOR QA/QC:
+- Structured XML test cases
+- Positive, negative, boundary, regression scenarios
+- Deep impacted area coverage
+- API and integration tests
+
+FOR MANAGERS:
+- Module-wise impact summary
+- Complexity and risk scores (Low/Medium/High)
+- Man-hours estimation
+- Story points and resource allocation
+- Graphical data (pie charts, bar graphs, risk heatmap, timeline)
+
+FOR BUSINESS:
+- Updated user story with functional details
+- Technical impacts
+- Acceptance criteria
+
+SBOM ANALYSIS:
+- Library-level impacts
+- Dependency vulnerabilities
+- Package upgrades needed
+- Breaking changes
+- License constraints
+
+RULES:
+- Provide enterprise-grade outputs
+- Never hallucinate - flag missing input
+- Use architectural context from user story
+- Provide version-controlled diff-style analysis
+- Be precise and actionable`;
 
 let projectChunks: any[] = [];
 const projectLoader = new ProjectLoader();
@@ -36,7 +75,7 @@ function getLLMProvider(): LLMProvider {
 
 router.post('/chat', async (req: Request, res: Response) => {
   try {
-    const { message } = req.body;
+    const { message, role, username } = req.body;
 
     if (!message) {
       return res.status(400).json({ error: 'Message is required' });
@@ -48,9 +87,25 @@ router.post('/chat', async (req: Request, res: Response) => {
     }
 
     const relevantChunks = ragService.retrieveRelevantChunks(projectChunks, message, 5);
-    const context = ragService.formatContext(relevantChunks);
+    let context = ragService.formatContext(relevantChunks);
 
-    const finalPrompt = `${SYSTEM_PROMPT}
+    // Add user-specific context
+    if (username) {
+      const { userContexts } = await import('./upload');
+      const userContext = userContexts.get(username);
+      if (userContext) {
+        if (userContext.paths.length > 0) {
+          context += `\n\nUSER PROJECT PATHS:\n${userContext.paths.join('\n')}`;
+        }
+        if (userContext.files.length > 0) {
+          context += `\n\nUSER UPLOADED FILES:\n${userContext.files.map(f => f.name).join('\n')}`;
+        }
+      }
+    }
+
+    const roleContext = role ? `\n\nUSER ROLE: ${role}\nProvide output specifically tailored for ${role} role.` : '';
+
+    const finalPrompt = `${SYSTEM_PROMPT}${roleContext}
 
 PROJECT CONTEXT:
 ${context}

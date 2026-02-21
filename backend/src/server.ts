@@ -1,9 +1,14 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
 import chatRouter from './routes/chat';
+import modelsRouter from './routes/models';
+import authRouter from './routes/auth';
+import uploadRouter from './routes/upload';
 
-dotenv.config();
+// Load .env from parent directory
+dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -12,6 +17,9 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
 app.use('/api', chatRouter);
+app.use('/api', modelsRouter);
+app.use('/api/auth', authRouter);
+app.use('/api', uploadRouter);
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', provider: process.env.LLM_PROVIDER || 'openrouter' });
