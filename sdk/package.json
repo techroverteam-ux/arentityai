@@ -1,0 +1,10 @@
+{
+  "name": "@arentity/ai-sdk",
+  "version": "1.0.0",
+  "description": "AREntity AI SDK - Enterprise code analysis",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "keywords": ["code-analysis", "sbom", "security", "enterprise"],
+  "author": "AREntity Team",
+  "license": "MIT"
+}

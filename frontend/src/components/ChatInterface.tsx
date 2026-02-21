@@ -47,6 +47,8 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
       if (parsed.length > 0) {
         setCurrentSessionId(parsed[0].id);
         setMessages(parsed[0].messages);
+      } else {
+        handleNewChat();
       }
     } else {
       handleNewChat();
@@ -54,10 +56,17 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
   }, [user.username]);
 
   const handleNewChat = () => {
+    const roleMessages: Record<string, string> = {
+      Developer: "Hi there! Welcome to AREntity AI.\n\nAs a Developer, I can help you with:\n• Code comparison & impact analysis\n• Security vulnerability detection\n• SBOM dependency analysis\n• Technical root cause identification\n• API, UI, and data model impact assessment\n• Agile metrics (complexity, risk, dev hours)\n\nLet's analyze your code!",
+      QA: "Hi there! Welcome to AREntity AI.\n\nAs a QA, I can help you with:\n• Generate XML test cases\n• Positive, negative & boundary scenarios\n• Regression test coverage\n• API & integration test cases\n• Deep impacted area testing\n• SBOM vulnerability testing\n\nLet's ensure quality!",
+      Manager: "Hi there! Welcome to AREntity AI.\n\nAs a Manager, I can help you with:\n• Man-hours estimation\n• Story points calculation\n• Risk assessment (Low/Medium/High)\n• Module-wise impact summary\n• Resource allocation planning\n\nLet's plan your sprint!",
+      Business: "Hi there! Welcome to AREntity AI.\n\nAs a Business user, I can help you with:\n• User story refinement\n• Acceptance criteria definition\n• Functional impact analysis\n• Business value assessment\n\nLet's define requirements!"
+    };
+
     const welcomeMsg: Message = {
       id: Date.now().toString(),
       role: 'assistant',
-      content: "Hi there! Welcome to AREntity AI. I'm here to help you with your project. Let's get started!",
+      content: roleMessages[user.role] || "Hi there! Welcome to AREntity AI. I'm here to help you with your project. Let's get started!",
       timestamp: Date.now()
     };
     
@@ -83,6 +92,19 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
   };
 
   const handleSendMessage = async (content: string, mentions: string[]) => {
+    if (isStreaming) {
+      setIsStreaming(false);
+      setStreamingContent('');
+      const stopMessage: Message = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: 'Previous task stopped. Starting new task...',
+        timestamp: Date.now()
+      };
+      setMessages(prev => [...prev, stopMessage]);
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
@@ -141,9 +163,69 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
     }
   };
 
+  const handleDeleteSession = (sessionId: string) => {
+    const updatedSessions = sessions.filter(s => s.id !== sessionId);
+    setSessions(updatedSessions);
+    
+    if (sessionId === currentSessionId) {
+      if (updatedSessions.length > 0) {
+        setCurrentSessionId(updatedSessions[0].id);
+        setMessages(updatedSessions[0].messages);
+      } else {
+        // Create new chat with role-specific welcome when all chats deleted
+        const roleMessages: Record<string, string> = {
+          Developer: "Hi there! Welcome to AREntity AI.\n\nAs a Developer, I can help you with:\n• Code comparison & impact analysis\n• Security vulnerability detection\n• SBOM dependency analysis\n• Technical root cause identification\n• API, UI, and data model impact assessment\n• Agile metrics (complexity, risk, dev hours)\n\nLet's analyze your code!",
+          QA: "Hi there! Welcome to AREntity AI.\n\nAs a QA, I can help you with:\n• Generate XML test cases\n• Positive, negative & boundary scenarios\n• Regression test coverage\n• API & integration test cases\n• Deep impacted area testing\n• SBOM vulnerability testing\n\nLet's ensure quality!",
+          Manager: "Hi there! Welcome to AREntity AI.\n\nAs a Manager, I can help you with:\n• Man-hours estimation\n• Story points calculation\n• Risk assessment (Low/Medium/High)\n• Module-wise impact summary\n• Resource allocation planning\n\nLet's plan your sprint!",
+          Business: "Hi there! Welcome to AREntity AI.\n\nAs a Business user, I can help you with:\n• User story refinement\n• Acceptance criteria definition\n• Functional impact analysis\n• Business value assessment\n\nLet's define requirements!"
+        };
+
+        const welcomeMsg: Message = {
+          id: Date.now().toString(),
+          role: 'assistant',
+          content: roleMessages[user.role] || "Hi there! Welcome to AREntity AI. I'm here to help you with your project. Let's get started!",
+          timestamp: Date.now()
+        };
+        
+        const newSession: ChatSession = {
+          id: (Date.now() + 1).toString(),
+          title: 'New Chat',
+          timestamp: Date.now(),
+          messages: [welcomeMsg]
+        };
+        
+        setSessions([newSession]);
+        setCurrentSessionId(newSession.id);
+        setMessages([welcomeMsg]);
+        localStorage.setItem(`arentity_sessions_${user.username}`, JSON.stringify([newSession]));
+        return;
+      }
+    }
+    
+    localStorage.setItem(`arentity_sessions_${user.username}`, JSON.stringify(updatedSessions));
+  };
+
+  const handleClearChat = () => {
+    if (confirm('Are you sure you want to clear this chat?')) {
+      const welcomeMsg: Message = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: "Hi there! Welcome to AREntity AI. I'm here to help you with your project. Let's get started!",
+        timestamp: Date.now()
+      };
+      setMessages([welcomeMsg]);
+      const updatedSessions = sessions.map(s =>
+        s.id === currentSessionId ? { ...s, messages: [welcomeMsg] } : s
+      );
+      setSessions(updatedSessions);
+      localStorage.setItem(`arentity_sessions_${user.username}`, JSON.stringify(updatedSessions));
+    }
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('arentity_user');
-    window.location.reload();
+    localStorage.removeItem(`arentity_sessions_${user.username}`);
+    window.location.href = '/?login=true';
   };
 
   const currentSession = sessions.find(s => s.id === currentSessionId);
@@ -158,6 +240,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
         onSessionSelect={handleSessionSelect}
         onNewChat={handleNewChat}
         onLogout={handleLogout}
+        onDeleteSession={handleDeleteSession}
       />
       
       <div className="flex-1 flex flex-col">
@@ -167,6 +250,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
           onOpenContext={() => setShowContext(true)}
           onOpenSearch={() => setShowSearch(true)}
           onExport={() => exportChat(messages, currentSession?.title || 'chat')}
+          onClearChat={handleClearChat}
         />
         
         <ChatMessages
@@ -174,7 +258,17 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
           userRole={user.role}
           streamingContent={streamingContent}
           isStreaming={isStreaming}
-          onStopStreaming={() => setIsStreaming(false)}
+          onStopStreaming={() => {
+            setIsStreaming(false);
+            setStreamingContent('');
+            const stopMessage: Message = {
+              id: Date.now().toString(),
+              role: 'assistant',
+              content: 'Generation stopped by user.',
+              timestamp: Date.now()
+            };
+            setMessages(prev => [...prev, stopMessage]);
+          }}
         />
         
         <ChatInput

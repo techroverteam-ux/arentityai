@@ -12,14 +12,28 @@ export default function Home() {
   const [showChat, setShowChat] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('arentity_user');
-    if (saved) {
-      setUser(JSON.parse(saved));
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('login') === 'true') {
+      setShowLogin(true);
     }
   }, []);
 
+  useEffect(() => {
+    localStorage.removeItem('arentity_user');
+    setUser(null);
+    setShowLogin(false);
+    setShowChat(false);
+  }, []);
+
   const handleLogin = (userData: any) => {
-    localStorage.removeItem('arentity_chats');
+    const previousUser = localStorage.getItem('arentity_user');
+    if (previousUser) {
+      const prevUserData = JSON.parse(previousUser);
+      if (prevUserData.username !== userData.username) {
+        localStorage.removeItem(`arentity_sessions_${prevUserData.username}`);
+      }
+    }
+    localStorage.setItem('arentity_user', JSON.stringify(userData));
     setUser(userData);
     setShowLogin(false);
     setShowChat(true);

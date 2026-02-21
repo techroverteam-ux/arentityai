@@ -42,26 +42,55 @@ export default function ChatMessages({
 
   return (
     <div className="flex-1 overflow-y-auto p-3">
-      {messages.map((message) => (
-        <MessageBubble
-          key={message.id}
-          message={message}
-          userRole={userRole}
-          onRegenerate={() => onRegenerate?.(message.id)}
-          onFeedback={onFeedback}
-        />
-      ))}
-      {isStreaming && streamingContent && (
-        <StreamingMessage
-          content={streamingContent}
-          onStop={onStopStreaming!}
-        />
-      )}
-      {followUpSuggestions.length > 0 && (
-        <FollowUpSuggestions
-          suggestions={followUpSuggestions}
-          onSelect={onFollowUpSelect!}
-        />
+      {messages.length === 1 && messages[0].role === 'assistant' && messages[0].content.includes('Welcome to AREntity AI') ? (
+        <div className="flex items-center justify-center h-full">
+          <div className="max-w-3xl px-6">
+            <div className="text-center mb-6">
+              <h2 className="text-3xl font-bold text-white mb-2">Welcome to AREntity AI</h2>
+              <div className="h-1 w-20 bg-blue-500 mx-auto rounded"></div>
+            </div>
+            <div className="bg-gradient-to-br from-[#1a1f29] to-[#0f1419] rounded-xl p-6 border border-[#2d3748] shadow-xl">
+              <div className="text-gray-200 leading-relaxed space-y-3">
+                {messages[0].content.split('\n').slice(2).map((line, idx) => {
+                  if (line.startsWith('As a')) {
+                    return <div key={idx} className="text-blue-400 font-semibold text-base mb-2">{line}</div>;
+                  }
+                  if (line.startsWith('•')) {
+                    return <div key={idx} className="flex items-start gap-3 ml-2"><span className="text-blue-500 text-lg">•</span><span className="text-sm">{line.substring(2)}</span></div>;
+                  }
+                  if (line.includes('Let\'s')) {
+                    return <div key={idx} className="text-green-400 font-medium text-base mt-4 text-center">{line}</div>;
+                  }
+                  return line ? <div key={idx} className="text-sm">{line}</div> : null;
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {messages.map((message) => (
+            <MessageBubble
+              key={message.id}
+              message={message}
+              userRole={userRole}
+              onRegenerate={() => onRegenerate?.(message.id)}
+              onFeedback={onFeedback}
+            />
+          ))}
+          {isStreaming && streamingContent && (
+            <StreamingMessage
+              content={streamingContent}
+              onStop={onStopStreaming!}
+            />
+          )}
+          {followUpSuggestions.length > 0 && (
+            <FollowUpSuggestions
+              suggestions={followUpSuggestions}
+              onSelect={onFollowUpSelect!}
+            />
+          )}
+        </>
       )}
       <div ref={messagesEndRef} />
     </div>
