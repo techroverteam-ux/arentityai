@@ -28,7 +28,6 @@ export default function ChatMessages({
   userRole,
   streamingContent,
   isStreaming,
-  followUpSuggestions = [],
   onStopStreaming,
   onRegenerate,
   onFeedback,
@@ -39,6 +38,9 @@ export default function ChatMessages({
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, streamingContent]);
+
+  const lastMessage = messages[messages.length - 1];
+  const followUpSuggestions = lastMessage?.metadata?.followUpSuggestions || [];
 
   return (
     <div className="flex-1 overflow-y-auto p-3">
@@ -69,25 +71,26 @@ export default function ChatMessages({
         </div>
       ) : (
         <>
-          {messages.map((message) => (
-            <MessageBubble
-              key={message.id}
-              message={message}
-              userRole={userRole}
-              onRegenerate={() => onRegenerate?.(message.id)}
-              onFeedback={onFeedback}
-            />
+          {messages.map((message, index) => (
+            <div key={message.id}>
+              <MessageBubble
+                message={message}
+                userRole={userRole}
+                onRegenerate={() => onRegenerate?.(message.id)}
+                onFeedback={onFeedback}
+              />
+              {index === messages.length - 1 && message.role === 'assistant' && message.metadata?.followUpSuggestions && !isStreaming && (
+                <FollowUpSuggestions
+                  suggestions={message.metadata.followUpSuggestions}
+                  onSelect={onFollowUpSelect!}
+                />
+              )}
+            </div>
           ))}
           {isStreaming && streamingContent && (
             <StreamingMessage
               content={streamingContent}
               onStop={onStopStreaming!}
-            />
-          )}
-          {followUpSuggestions.length > 0 && (
-            <FollowUpSuggestions
-              suggestions={followUpSuggestions}
-              onSelect={onFollowUpSelect!}
             />
           )}
         </>

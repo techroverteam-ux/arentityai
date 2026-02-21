@@ -8,6 +8,8 @@ import ChatInput from './chat/ChatInput';
 import ContextPanel from './context/ContextPanel';
 import SettingsPanel from './settings/SettingsPanel';
 import ChatSearch from './search/ChatSearch';
+import ApprovalModal from './chat/ApprovalModal';
+import ChatNameModal from './chat/ChatNameModal';
 import { exportChat } from './export/ExportChat';
 
 interface ChatInterfaceProps {
@@ -38,6 +40,15 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
   const [showSettings, setShowSettings] = useState(false);
   const [showContext, setShowContext] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
+  const [showChatNameModal, setShowChatNameModal] = useState(false);
+  const [pendingMessage, setPendingMessage] = useState<{ content: string; mentions: string[] } | null>(null);
+  const [approvalModal, setApprovalModal] = useState<{
+    isOpen: boolean;
+    type: 'command' | 'file';
+    action: string;
+    details: string;
+    onApprove: () => void;
+  } | null>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem(`arentity_sessions_${user.username}`);
@@ -95,27 +106,24 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
     if (isStreaming) {
       setIsStreaming(false);
       setStreamingContent('');
-      const stopMessage: Message = {
-        id: Date.now().toString(),
-        role: 'assistant',
-        content: 'Previous task stopped. Starting new task...',
-        timestamp: Date.now()
-      };
-      setMessages(prev => [...prev, stopMessage]);
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise(resolve => setTimeout(resolve, 300));
     }
+
+    const displayContent = mentions.length > 0 
+      ? `${content}\n\n📁 Mentioned: ${mentions.join(', ')}`
+      : content;
 
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
-      content,
+      content: displayContent,
       timestamp: Date.now()
     };
 
     const updatedMessages = [...messages, userMessage];
     setMessages(updatedMessages);
     setIsStreaming(true);
-    setStreamingContent('Thinking...');
+    setStreamingContent('🔍 Initializing analysis...');
 
     try {
       const res = await fetch('http://localhost:3001/api/chat', {
@@ -129,24 +137,53 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
         })
       });
 
-      const data = await res.json();
-      
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: data.response,
-        timestamp: Date.now(),
-        metadata: data.metadata
-      };
+      if (!res.body) throw new Error('No response body');
 
-      const finalMessages = [...updatedMessages, assistantMessage];
-      setMessages(finalMessages);
-      
-      const updatedSessions = sessions.map(s =>
-        s.id === currentSessionId ? { ...s, messages: finalMessages, title: content.substring(0, 50) } : s
-      );
-      setSessions(updatedSessions);
-      localStorage.setItem(`arentity_sessions_${user.username}`, JSON.stringify(updatedSessions));
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n\n');
+        buffer = lines.pop() || '';
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          
+          const eventMatch = line.match(/event: (\w+)/);
+          const dataMatch = line.match(/data: (.+)/);
+          
+          if (eventMatch && dataMatch) {
+            const event = eventMatch[1];
+            const data = JSON.parse(dataMatch[1]);
+
+            if (event === 'progress') {
+              setStreamingContent(data.message);
+            } else if (event === 'complete') {
+              const assistantMessage: Message = {
+                id: (Date.now() + 1).toString(),
+                role: 'assistant',
+                content: data.response,
+                timestamp: Date.now(),
+                metadata: data.followUpSuggestions ? { followUpSuggestions: data.followUpSuggestions } : undefined
+              };
+              const finalMessages = [...updatedMessages, assistantMessage];
+              setMessages(finalMessages);
+              const updatedSessions = sessions.map(s =>
+                s.id === currentSessionId ? { ...s, messages: finalMessages, title: content.substring(0, 50) } : s
+              );
+              setSessions(updatedSessions);
+              localStorage.setItem(`arentity_sessions_${user.username}`, JSON.stringify(updatedSessions));
+            } else if (event === 'error') {
+              throw new Error(data.message);
+            }
+          }
+        }
+      }
     } catch (error) {
       console.error('Chat error:', error);
       const errorMessage: Message = {
@@ -261,14 +298,8 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
           onStopStreaming={() => {
             setIsStreaming(false);
             setStreamingContent('');
-            const stopMessage: Message = {
-              id: Date.now().toString(),
-              role: 'assistant',
-              content: 'Generation stopped by user.',
-              timestamp: Date.now()
-            };
-            setMessages(prev => [...prev, stopMessage]);
           }}
+          onFollowUpSelect={(suggestion) => handleSendMessage(suggestion, [])}
         />
         
         <ChatInput
@@ -292,6 +323,37 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
         isOpen={showSearch}
         onClose={() => setShowSearch(false)}
         messages={messages}
+      />
+      <ChatNameModal
+        isOpen={showChatNameModal}
+        onSubmit={(name) => {
+          setShowChatNameModal(false);
+          const updatedSessions = sessions.map(s =>
+            s.id === currentSessionId ? { ...s, title: name } : s
+          );
+          setSessions(updatedSessions);
+          localStorage.setItem(`arentity_sessions_${user.username}`, JSON.stringify(updatedSessions));
+          if (pendingMessage) {
+            handleSendMessage(pendingMessage.content, pendingMessage.mentions);
+            setPendingMessage(null);
+          }
+        }}
+        onCancel={() => {
+          setShowChatNameModal(false);
+          setPendingMessage(null);
+        }}
+      />
+
+      <ApprovalModal
+        isOpen={approvalModal?.isOpen || false}
+        type={approvalModal?.type || 'command'}
+        action={approvalModal?.action || ''}
+        details={approvalModal?.details || ''}
+        onApprove={() => {
+          approvalModal?.onApprove();
+          setApprovalModal(null);
+        }}
+        onReject={() => setApprovalModal(null)}
       />
     </div>
   );
