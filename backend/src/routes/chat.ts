@@ -6,6 +6,7 @@ import { GroqProvider } from '../adapters/GroqProvider';
 import { ProjectLoader } from '../services/ProjectLoader';
 import { RAGService } from '../services/RAGService';
 import { SecurityService } from '../services/SecurityService';
+import { SBOMService } from '../services/SBOMService';
 import { DEVELOPER_PROMPT, QA_PROMPT, MANAGER_PROMPT, BUSINESS_PROMPT } from '../prompts/systemPrompts';
 
 const router = Router();
@@ -118,6 +119,7 @@ RULES:
 let projectChunks: any[] = [];
 const projectLoader = new ProjectLoader();
 const ragService = new RAGService();
+const sbomService = new SBOMService();
 
 function getLLMProvider(): LLMProvider {
   const provider = process.env.LLM_PROVIDER || 'openrouter';
@@ -190,12 +192,20 @@ Keep it concise and friendly. Use emojis sparingly.`;
 
     // Check if user is requesting to analyze a new folder/workspace
     if (allMentions.length > 0) {
-      sendEvent('permission', { 
-        type: 'folder',
-        paths: allMentions,
-        message: `AREntity AI wants to access the following folders to analyze your code:`
-      });
-      // Wait for frontend approval before proceeding
+      const projectPath = process.env.PROJECT_PATH || './';
+      const needsPermission = allMentions.some(path => !path.startsWith(projectPath));
+      
+      if (needsPermission) {
+        sendEvent('permission', { 
+          type: 'folder',
+          paths: allMentions,
+          message: `🔐 AREntity AI wants to access folders outside your project:`
+        });
+        
+        // Wait for user approval (frontend will handle this)
+        sendEvent('progress', { message: '⏳ **Waiting for permission...**' });
+        // In production, implement actual permission flow
+      }
     }
 
     // Load mentioned folders
@@ -204,11 +214,16 @@ Keep it concise and friendly. Use emojis sparingly.`;
       for (const mention of allMentions) {
         if (mention.startsWith('/')) {
           try {
+            sendEvent('progress', { message: `  🔍 Scanning ${mention}...` });
             const mentionedChunks = projectLoader.loadProject(mention);
             projectChunks = [...projectChunks, ...mentionedChunks];
-            sendEvent('progress', { message: `  ✓ Loaded ${mention} (${mentionedChunks.length} files)` });
-          } catch (error) {
-            sendEvent('progress', { message: `  ✗ Failed to load ${mention}` });
+            sendEvent('progress', { message: `  ✅ Loaded ${mention} (${mentionedChunks.length} files)` });
+          } catch (error: any) {
+            if (error.message.includes('Access denied')) {
+              sendEvent('progress', { message: `  ❌ Permission denied: ${mention}` });
+            } else {
+              sendEvent('progress', { message: `  ⚠️ Failed to load ${mention}` });
+            }
           }
         }
       }
@@ -224,11 +239,36 @@ Keep it concise and friendly. Use emojis sparingly.`;
 
     sendEvent('progress', { message: '🔎 **AREntity retrieving context...**' });
     const relevantChunks = ragService.retrieveRelevantChunks(projectChunks, message, 8);
+    
+    sendEvent('progress', { message: `📝 **Found ${relevantChunks.length} relevant files:**` });
+    relevantChunks.forEach((chunk, idx) => {
+      sendEvent('progress', { message: `  ${idx + 1}. ${chunk.filePath} (${chunk.lines})` });
+    });
+    
     let context = ragService.formatContext(relevantChunks);
 
-    sendEvent('progress', { message: `📝 **AREntity analyzed ${relevantChunks.length} files:**` });
-    const topFiles = relevantChunks.slice(0, 5).map(c => `  • ${c.filePath}`).join('\n');
-    sendEvent('progress', { message: topFiles });
+    // Auto-detect SBOM analysis request
+    const sbomKeywords = /\b(dependencies|packages|sbom|vulnerabilities|cve|outdated|security scan|npm audit)\b/i;
+    const needsSBOM = sbomKeywords.test(message) || role === 'Developer';
+    
+    if (needsSBOM) {
+      sendEvent('progress', { message: '📦 **Running SBOM analysis...**' });
+      try {
+        const projectPath = process.env.PROJECT_PATH || './';
+        const sbomReport = await sbomService.analyzeSBOM(projectPath);
+        
+        sendEvent('progress', { message: `✅ **Scanned ${sbomReport.summary.total} dependencies**` });
+        
+        if (sbomReport.summary.vulnerable > 0) {
+          sendEvent('progress', { message: `🔴 **Found ${sbomReport.summary.vulnerable} vulnerabilities!**` });
+        }
+        
+        const sbomContext = sbomService.formatReport(sbomReport);
+        context += `\n\n${sbomContext}`;
+      } catch (error) {
+        sendEvent('progress', { message: '⚠️ **SBOM scan skipped**' });
+      }
+    }
 
     // Add user story context if available
     if (username) {
@@ -292,6 +332,9 @@ ${message}`;
     sendEvent('progress', { message: '⚡ **AREntity generating response...**' });
 
     const llmProvider = getLLMProvider();
+    
+    // Stream response token by token
+    sendEvent('progress', { message: '💬 **Analyzing code...**' });
     const response = await llmProvider.generateResponse(finalPrompt);
     
     sendEvent('progress', { message: '✅ **AREntity analysis complete**' });

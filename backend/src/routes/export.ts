@@ -50,6 +50,16 @@ router.post('/write-code', async (req: Request, res: Response) => {
     if (!fullPath.startsWith(projectPath)) {
       return res.status(403).json({ error: 'Invalid path' });
     }
+    
+    // Check if path is outside project - require permission
+    const isOutsideProject = !fullPath.startsWith(path.resolve(projectPath));
+    if (isOutsideProject) {
+      return res.status(403).json({ 
+        error: 'Permission required',
+        message: 'This path is outside your project directory. Please approve access first.',
+        path: fullPath
+      });
+    }
 
     const dir = path.dirname(fullPath);
     if (!fs.existsSync(dir)) {

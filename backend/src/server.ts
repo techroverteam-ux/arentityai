@@ -10,6 +10,7 @@ import libraryRouter from './routes/library';
 import complianceRouter from './routes/compliance';
 import browseRouter from './routes/browse';
 import exportRouter from './routes/export';
+import sbomRouter from './routes/sbom';
 
 // Load .env from parent directory
 dotenv.config({ path: path.join(__dirname, '../../.env') });
@@ -28,6 +29,7 @@ app.use('/api', libraryRouter);
 app.use('/api', complianceRouter);
 app.use('/api', browseRouter);
 app.use('/api', exportRouter);
+app.use('/api', sbomRouter);
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', provider: process.env.LLM_PROVIDER || 'openrouter' });
