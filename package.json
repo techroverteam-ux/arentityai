@@ -1,0 +1,12 @@
+{
+  "name": "arentity-ai",
+  "version": "1.0.0",
+  "description": "AI Code Assistant",
+  "scripts": {
+    "start": "./start.sh",
+    "stop": "./stop.sh",
+    "dev": "./start.sh",
+    "logs:backend": "tail -f backend.log",
+    "logs:frontend": "tail -f frontend.log"
+  }
+}
