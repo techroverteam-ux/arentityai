@@ -1,194 +1,278 @@
 'use client';
 
+import { useTheme } from '@/contexts/ThemeContext';
+import { useEffect, useState } from 'react';
+
 export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }) {
+  const { theme, toggleTheme } = useTheme();
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    setIsVisible(true);
+  }, []);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0f1419] via-[#1a1f29] to-[#0f1419] overflow-y-auto">
-      <div className="container mx-auto px-4 py-16 text-center">
-        <div className="mb-8">
-          <h1 className="text-7xl font-bold text-white mb-6">AREntity AI</h1>
-          <p className="text-3xl text-[#0969da] font-semibold mb-4">Production-Ready AI Code Assistant</p>
-          <p className="text-xl text-gray-300 max-w-3xl mx-auto">Amazon Q-style assistant powered by FREE LLM providers</p>
-        </div>
-        <button onClick={onEnterChat} className="bg-[#0969da] hover:bg-[#0860ca] text-white text-2xl font-bold px-16 py-5 rounded-lg transition-all transform hover:scale-105 shadow-2xl mb-16">
-          Launch Chat Assistant →
+    <div className={theme === 'dark' ? 'min-h-screen bg-gradient-to-br from-[#0a0e27] via-[#1a1f3a] to-[#0a0e27] overflow-x-hidden' : 'min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 overflow-x-hidden'}>
+      <div className="fixed top-4 right-4 z-50">
+        <button onClick={toggleTheme} className={theme === 'dark' ? 'p-3 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white text-2xl shadow-2xl transform hover:scale-110 transition-all' : 'p-3 rounded-full bg-white hover:bg-gray-50 text-gray-800 text-2xl shadow-2xl transform hover:scale-110 transition-all'}>
+          {theme === 'dark' ? '☀️' : '🌙'}
         </button>
       </div>
 
-      <div className="container mx-auto px-4 py-12">
-        <h2 className="text-4xl font-bold text-white text-center mb-12">Core Features</h2>
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-[#1a1f29] border-2 border-[#0969da] rounded-lg p-6 hover:scale-105 transition-transform">
-            <div className="text-5xl mb-4">🤖</div>
-            <h3 className="text-xl font-bold text-white mb-3">Smart Context</h3>
-            <p className="text-gray-400">RAG-based retrieval understands your entire project</p>
-          </div>
-          <div className="bg-[#1a1f29] border-2 border-[#0969da] rounded-lg p-6 hover:scale-105 transition-transform">
-            <div className="text-5xl mb-4">⚡</div>
-            <h3 className="text-xl font-bold text-white mb-3">FREE LLMs</h3>
-            <p className="text-gray-400">OpenRouter & Ollama with zero cost</p>
-          </div>
-          <div className="bg-[#1a1f29] border-2 border-[#0969da] rounded-lg p-6 hover:scale-105 transition-transform">
-            <div className="text-5xl mb-4">🔌</div>
-            <h3 className="text-xl font-bold text-white mb-3">Plug & Play</h3>
-            <p className="text-gray-400">Works with any codebase instantly</p>
-          </div>
-          <div className="bg-[#1a1f29] border-2 border-[#0969da] rounded-lg p-6 hover:scale-105 transition-transform">
-            <div className="text-5xl mb-4">🔒</div>
-            <h3 className="text-xl font-bold text-white mb-3">Secure</h3>
-            <p className="text-gray-400">API keys protected, code stays private</p>
+      {/* Hero Section */}
+      <div className="relative overflow-hidden">
+        <div className="absolute inset-0 opacity-20">
+          <div className={theme === 'dark' ? 'absolute top-20 left-20 w-72 h-72 bg-purple-500 rounded-full blur-3xl animate-float' : 'absolute top-20 left-20 w-72 h-72 bg-blue-400 rounded-full blur-3xl animate-float'}></div>
+          <div className={theme === 'dark' ? 'absolute bottom-20 right-20 w-96 h-96 bg-blue-500 rounded-full blur-3xl animate-float delay-500' : 'absolute bottom-20 right-20 w-96 h-96 bg-indigo-400 rounded-full blur-3xl animate-float delay-500'}></div>
+        </div>
+
+        <div className="container mx-auto px-6 py-20 relative z-10">
+          <div className={`text-center ${isVisible ? 'animate-fadeInUp' : 'opacity-0'}`}>
+            <div className="flex justify-center mb-8 animate-scaleIn">
+              <img src={theme === 'dark' ? '/logo.jpeg' : '/logo-light.png'} alt="AREntity Logo" className="h-32 w-auto rounded-2xl shadow-2xl transform hover:scale-110 transition-all" />
+            </div>
+            
+            <div className="inline-block mb-6 animate-scaleIn delay-200">
+              <div className={theme === 'dark' ? 'text-8xl font-black bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 bg-clip-text text-transparent' : 'text-8xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent'}>
+                AREntity AI
+              </div>
+            </div>
+            
+            <h1 className={`text-5xl md:text-6xl font-bold mb-6 ${isVisible ? 'animate-fadeInUp delay-200' : 'opacity-0'} ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+              🚀 AI-Powered SDLC Governance
+            </h1>
+            
+            <p className={`text-3xl md:text-4xl font-semibold mb-4 ${isVisible ? 'animate-fadeInUp delay-300' : 'opacity-0'} ${theme === 'dark' ? 'bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent' : 'bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent'}`}>
+              Impact Intelligence Platform
+            </p>
+            
+            <p className={`text-xl md:text-2xl max-w-4xl mx-auto mb-12 ${isVisible ? 'animate-fadeInUp delay-400' : 'opacity-0'} ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
+              Transform Development Oversight with Structured Role-Based Intelligence
+            </p>
+
+            <button 
+              onClick={onEnterChat}
+              className={`${isVisible ? 'animate-scaleIn delay-500' : 'opacity-0'} group relative px-12 py-6 text-2xl font-bold text-white rounded-2xl overflow-hidden transform hover:scale-105 transition-all duration-300 shadow-2xl ${theme === 'dark' ? 'bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700' : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'}`}
+            >
+              <span className="relative z-10 flex items-center gap-3">
+                Launch Platform
+                <span className="group-hover:translate-x-2 transition-transform">→</span>
+              </span>
+              <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-20 transition-opacity"></div>
+            </button>
           </div>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-12">
-        <h2 className="text-4xl font-bold text-white text-center mb-12">Technical Architecture</h2>
-        <div className="max-w-5xl mx-auto bg-[#1a1f29] border border-[#2d3748] rounded-lg p-8">
-          <div className="space-y-6">
-            <div className="flex items-center gap-4">
-              <div className="bg-[#0969da] text-white px-4 py-2 rounded font-bold min-w-[200px] text-center">Frontend</div>
-              <div className="text-gray-300">Next.js 14 + Tailwind CSS + TypeScript</div>
+      {/* Core Features Grid */}
+      <div className="container mx-auto px-6 py-20">
+        <h2 className={`text-5xl font-bold text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+          Platform Capabilities
+        </h2>
+        
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {[
+            { icon: '🎯', title: 'Central Parent Entity Control', desc: 'Governing layer enabling visibility across Business, Managers, QA/QC, Developers & SBOM tracking', delay: '100' },
+            { icon: '💼', title: 'Business Layer', desc: 'Define scope, track requirements, monitor risk categorization with version history & approvals', delay: '200' },
+            { icon: '📊', title: 'Manager Oversight', desc: 'Intelligent visibility into impacted areas, graphical changes, risk categorization & cost estimation', delay: '300' },
+            { icon: '✅', title: 'QA/QC Validation', desc: 'Track impacted test cases, identify dependencies, validate areas & monitor compliance grading', delay: '400' },
+            { icon: '⚡', title: 'Developer Intelligence', desc: 'View impacted modules, analyze code areas, understand risk & track compliance scoring', delay: '500' },
+            { icon: '🔐', title: 'SBOM Integration', desc: 'Weekly tracking, dependency graphs, third-party visibility, security risks & compliance', delay: '600' }
+          ].map((feature, idx) => (
+            <div
+              key={idx}
+              className={`${isVisible ? `animate-fadeInUp delay-${feature.delay}` : 'opacity-0'} group ${theme === 'dark' ? 'bg-gradient-to-br from-gray-800 to-gray-900 border-2 border-purple-500/30 hover:border-purple-500' : 'bg-white border-2 border-blue-200 hover:border-blue-500'} rounded-2xl p-8 transform hover:scale-105 hover:-translate-y-2 transition-all duration-300 shadow-xl hover:shadow-2xl`}
+            >
+              <div className="text-6xl mb-4 transform group-hover:scale-110 group-hover:rotate-12 transition-all">{feature.icon}</div>
+              <h3 className={`text-2xl font-bold mb-3 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{feature.title}</h3>
+              <p className={theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}>{feature.desc}</p>
             </div>
-            <div className="flex items-center gap-4">
-              <div className="bg-[#0969da] text-white px-4 py-2 rounded font-bold min-w-[200px] text-center">Backend</div>
-              <div className="text-gray-300">Node.js + Express + TypeScript</div>
+          ))}
+        </div>
+      </div>
+
+      {/* Requirements Management */}
+      <div className={`py-20 ${theme === 'dark' ? 'bg-gradient-to-r from-purple-900/20 to-blue-900/20' : 'bg-gradient-to-r from-blue-50 to-indigo-50'}`}>
+        <div className="container mx-auto px-6">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            <div className={`${isVisible ? 'animate-slideInLeft' : 'opacity-0'}`}>
+              <h2 className={`text-4xl font-bold mb-6 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+                ⚙ Functional Requirements
+              </h2>
+              <ul className={`space-y-4 text-lg ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
+                <li className="flex items-start gap-3">
+                  <span className="text-2xl">✓</span>
+                  <span>Capture structured functional requirements</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="text-2xl">✓</span>
+                  <span>Link changes with impacted modules</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="text-2xl">✓</span>
+                  <span>Track requirement-to-code mapping</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="text-2xl">✓</span>
+                  <span>Maintain audit-ready documentation</span>
+                </li>
+              </ul>
             </div>
-            <div className="flex items-center gap-4">
-              <div className="bg-[#0969da] text-white px-4 py-2 rounded font-bold min-w-[200px] text-center">LLM Providers</div>
-              <div className="text-gray-300">OpenRouter / Ollama</div>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="bg-[#0969da] text-white px-4 py-2 rounded font-bold min-w-[200px] text-center">Context Engine</div>
-              <div className="text-gray-300">RAG Service + Project Loader</div>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="bg-[#0969da] text-white px-4 py-2 rounded font-bold min-w-[200px] text-center">Deployment</div>
-              <div className="text-gray-300">Docker + Docker Compose</div>
+
+            <div className={`${isVisible ? 'animate-slideInRight' : 'opacity-0'}`}>
+              <h2 className={`text-4xl font-bold mb-6 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+                🛡 Non-Functional Control
+              </h2>
+              <ul className={`space-y-4 text-lg ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
+                <li className="flex items-start gap-3">
+                  <span className="text-2xl">✓</span>
+                  <span>Security validation & performance monitoring</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="text-2xl">✓</span>
+                  <span>Scalability compliance checks</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="text-2xl">✓</span>
+                  <span>Code integrity verification</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="text-2xl">✓</span>
+                  <span>Policy enforcement automation</span>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-12">
-        <h2 className="text-4xl font-bold text-white text-center mb-12">How It Works</h2>
-        <div className="max-w-4xl mx-auto space-y-4">
-          <div className="bg-[#1a1f29] border-l-4 border-[#0969da] p-6 rounded">
-            <div className="flex items-center gap-4">
-              <div className="bg-[#0969da] text-white w-10 h-10 rounded-full flex items-center justify-center font-bold text-xl">1</div>
-              <div>
-                <h3 className="text-xl font-bold text-white">User asks question</h3>
-                <p className="text-gray-400">Type your question in the chat interface</p>
-              </div>
+      {/* Outputs & Reporting */}
+      <div className="container mx-auto px-6 py-20">
+        <h2 className={`text-5xl font-bold text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+          📊 Intelligent Outputs
+        </h2>
+        
+        <div className="grid md:grid-cols-5 gap-6">
+          {['PDF', 'Excel', 'XML', 'Dashboards', 'Heatmaps'].map((format, idx) => (
+            <div
+              key={idx}
+              className={`${isVisible ? `animate-scaleIn delay-${idx * 100}` : 'opacity-0'} ${theme === 'dark' ? 'bg-gradient-to-br from-purple-600 to-blue-600' : 'bg-gradient-to-br from-blue-500 to-indigo-500'} rounded-xl p-6 text-center text-white font-bold text-xl transform hover:scale-110 transition-all shadow-lg hover:shadow-2xl cursor-pointer`}
+            >
+              {format}
             </div>
-          </div>
-          <div className="bg-[#1a1f29] border-l-4 border-[#0969da] p-6 rounded">
-            <div className="flex items-center gap-4">
-              <div className="bg-[#0969da] text-white w-10 h-10 rounded-full flex items-center justify-center font-bold text-xl">2</div>
-              <div>
-                <h3 className="text-xl font-bold text-white">Project Loader scans files</h3>
-                <p className="text-gray-400">Loads all code files (ignores node_modules, .git)</p>
+          ))}
+        </div>
+      </div>
+
+      {/* Key Benefits */}
+      <div className={`py-20 ${theme === 'dark' ? 'bg-gradient-to-r from-blue-900/20 to-purple-900/20' : 'bg-gradient-to-r from-indigo-50 to-purple-50'}`}>
+        <div className="container mx-auto px-6">
+          <h2 className={`text-5xl font-bold text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+            🔍 Key Benefits
+          </h2>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[
+              'Role-based workflow',
+              'End-to-end visibility',
+              'Risk grading',
+              'Centralized governance',
+              'Automated SBOM',
+              'Compliance-ready docs',
+              'Reduced risk',
+              'Impact intelligence'
+            ].map((benefit, idx) => (
+              <div
+                key={idx}
+                className={`${isVisible ? `animate-fadeInUp delay-${idx * 100}` : 'opacity-0'} ${theme === 'dark' ? 'bg-gray-800 border-l-4 border-purple-500' : 'bg-white border-l-4 border-blue-500'} rounded-lg p-6 shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className={`text-2xl ${theme === 'dark' ? 'text-green-400' : 'text-green-600'}`}>✔</span>
+                  <span className={`font-semibold text-lg ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{benefit}</span>
+                </div>
               </div>
-            </div>
-          </div>
-          <div className="bg-[#1a1f29] border-l-4 border-[#0969da] p-6 rounded">
-            <div className="flex items-center gap-4">
-              <div className="bg-[#0969da] text-white w-10 h-10 rounded-full flex items-center justify-center font-bold text-xl">3</div>
-              <div>
-                <h3 className="text-xl font-bold text-white">RAG retrieves relevant code</h3>
-                <p className="text-gray-400">Finds top 5 most relevant files</p>
-              </div>
-            </div>
-          </div>
-          <div className="bg-[#1a1f29] border-l-4 border-[#0969da] p-6 rounded">
-            <div className="flex items-center gap-4">
-              <div className="bg-[#0969da] text-white w-10 h-10 rounded-full flex items-center justify-center font-bold text-xl">4</div>
-              <div>
-                <h3 className="text-xl font-bold text-white">Context injection</h3>
-                <p className="text-gray-400">Combines system prompt + context + question</p>
-              </div>
-            </div>
-          </div>
-          <div className="bg-[#1a1f29] border-l-4 border-[#0969da] p-6 rounded">
-            <div className="flex items-center gap-4">
-              <div className="bg-[#0969da] text-white w-10 h-10 rounded-full flex items-center justify-center font-bold text-xl">5</div>
-              <div>
-                <h3 className="text-xl font-bold text-white">LLM generates response</h3>
-                <p className="text-gray-400">Returns contextual answer</p>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-12">
-        <h2 className="text-4xl font-bold text-white text-center mb-12">Use Cases</h2>
-        <div className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
-          <div className="bg-[#1a1f29] border border-[#2d3748] rounded-lg p-6">
-            <h3 className="text-2xl font-bold text-[#0969da] mb-4">💡 Code Understanding</h3>
-            <ul className="space-y-2 text-gray-300">
-              <li>• Explain how authentication works</li>
-              <li>• What does the RAG service do?</li>
-              <li>• Show me all API endpoints</li>
-            </ul>
-          </div>
-          <div className="bg-[#1a1f29] border border-[#2d3748] rounded-lg p-6">
-            <h3 className="text-2xl font-bold text-[#0969da] mb-4">🚀 Feature Development</h3>
-            <ul className="space-y-2 text-gray-300">
-              <li>• Add new user registration endpoint</li>
-              <li>• Implement password reset</li>
-              <li>• Create new React component</li>
-            </ul>
-          </div>
-          <div className="bg-[#1a1f29] border border-[#2d3748] rounded-lg p-6">
-            <h3 className="text-2xl font-bold text-[#0969da] mb-4">🐛 Debugging</h3>
-            <ul className="space-y-2 text-gray-300">
-              <li>• Why is login failing?</li>
-              <li>• Find security issues</li>
-              <li>• Check for memory leaks</li>
-            </ul>
-          </div>
-          <div className="bg-[#1a1f29] border border-[#2d3748] rounded-lg p-6">
-            <h3 className="text-2xl font-bold text-[#0969da] mb-4">📝 Code Review</h3>
-            <ul className="space-y-2 text-gray-300">
-              <li>• Review database queries</li>
-              <li>• Check performance issues</li>
-              <li>• Suggest improvements</li>
-            </ul>
-          </div>
+      {/* Target Audience */}
+      <div className="container mx-auto px-6 py-20">
+        <h2 className={`text-5xl font-bold text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+          🎯 Who Is It For?
+        </h2>
+        
+        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+          {[
+            'Enterprises managing multiple teams',
+            'FinTech / InsurTech organizations',
+            'Regulated industries',
+            'CTOs & Engineering Heads'
+          ].map((audience, idx) => (
+            <div
+              key={idx}
+              className={`${isVisible ? `animate-slideInLeft delay-${idx * 100}` : 'opacity-0'} ${theme === 'dark' ? 'bg-gradient-to-r from-purple-600 to-blue-600' : 'bg-gradient-to-r from-blue-600 to-indigo-600'} rounded-2xl p-8 text-white text-center text-xl font-semibold shadow-2xl transform hover:scale-105 transition-all`}
+            >
+              {audience}
+            </div>
+          ))}
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-12">
-        <div className="grid md:grid-cols-4 gap-6 max-w-5xl mx-auto text-center">
-          <div className="bg-[#1a1f29] border border-[#2d3748] rounded-lg p-6">
-            <div className="text-4xl font-bold text-[#0969da] mb-2">100%</div>
-            <div className="text-gray-400">TypeScript</div>
+      {/* Why Choose */}
+      <div className={`py-20 ${theme === 'dark' ? 'bg-gradient-to-br from-purple-900/30 to-blue-900/30' : 'bg-gradient-to-br from-blue-100 to-indigo-100'}`}>
+        <div className="container mx-auto px-6 text-center">
+          <h2 className={`text-5xl font-bold mb-12 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+            💡 Why Choose This Platform?
+          </h2>
+          
+          <p className={`text-2xl mb-8 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
+            Modern software development requires:
+          </p>
+          
+          <div className="flex flex-wrap justify-center gap-6 mb-12">
+            {['Governance', 'Transparency', 'Risk Intelligence', 'Dependency Awareness', 'Continuous Compliance'].map((req, idx) => (
+              <div
+                key={idx}
+                className={`${isVisible ? `animate-scaleIn delay-${idx * 100}` : 'opacity-0'} ${theme === 'dark' ? 'bg-gray-800 text-purple-400' : 'bg-white text-blue-600'} px-8 py-4 rounded-full text-xl font-bold shadow-lg hover:shadow-2xl transform hover:scale-110 transition-all`}
+              >
+                {req}
+              </div>
+            ))}
           </div>
-          <div className="bg-[#1a1f29] border border-[#2d3748] rounded-lg p-6">
-            <div className="text-4xl font-bold text-[#0969da] mb-2">FREE</div>
-            <div className="text-gray-400">LLM Options</div>
-          </div>
-          <div className="bg-[#1a1f29] border border-[#2d3748] rounded-lg p-6">
-            <div className="text-4xl font-bold text-[#0969da] mb-2">5min</div>
-            <div className="text-gray-400">Setup Time</div>
-          </div>
-          <div className="bg-[#1a1f29] border border-[#2d3748] rounded-lg p-6">
-            <div className="text-4xl font-bold text-[#0969da] mb-2">29</div>
-            <div className="text-gray-400">Files Created</div>
-          </div>
+          
+          <p className={`text-3xl font-bold ${theme === 'dark' ? 'bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent' : 'bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent'}`}>
+            We bring all of that into one structured AI-driven system.
+          </p>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-16 text-center">
-        <h2 className="text-4xl font-bold text-white mb-6">Ready to Accelerate Your Development?</h2>
-        <button onClick={onEnterChat} className="bg-[#0969da] hover:bg-[#0860ca] text-white text-2xl font-bold px-16 py-5 rounded-lg transition-all transform hover:scale-105 shadow-2xl">
-          Start Using AREntity AI →
+      {/* CTA Section */}
+      <div className="container mx-auto px-6 py-24 text-center">
+        <h2 className={`text-6xl font-bold mb-8 ${isVisible ? 'animate-fadeInUp' : 'opacity-0'} ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+          Ready to Transform Your SDLC?
+        </h2>
+        
+        <button 
+          onClick={onEnterChat}
+          className={`${isVisible ? 'animate-scaleIn delay-300' : 'opacity-0'} group relative px-16 py-8 text-3xl font-bold text-white rounded-2xl overflow-hidden transform hover:scale-110 transition-all duration-300 shadow-2xl ${theme === 'dark' ? 'bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 hover:from-purple-700 hover:via-pink-700 hover:to-blue-700' : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:via-indigo-700 hover:to-purple-700'}`}
+        >
+          <span className="relative z-10 flex items-center gap-4">
+            Start Now
+            <span className="text-4xl group-hover:translate-x-3 transition-transform">🚀</span>
+          </span>
+          <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-20 transition-opacity"></div>
         </button>
-        <p className="text-gray-400 mt-6">No credit card required • Free tier available • Open source</p>
+        
+        <p className={`mt-8 text-xl ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
+          No credit card required • Enterprise-ready • AI-Powered
+        </p>
       </div>
 
-      <div className="border-t border-[#2d3748] py-8">
-        <div className="container mx-auto px-4 text-center text-gray-500">
-          <p>Built with ❤️ for developers | MIT License | Version 1.0.0</p>
+      {/* Footer */}
+      <div className={`border-t py-8 ${theme === 'dark' ? 'border-gray-800 bg-gray-900/50' : 'border-gray-200 bg-gray-50'}`}>
+        <div className={`container mx-auto px-6 text-center ${theme === 'dark' ? 'text-gray-500' : 'text-gray-600'}`}>
+          <p className="text-lg">Built with ❤️ for Enterprise Development | Version 1.0.0</p>
         </div>
       </div>
     </div>
