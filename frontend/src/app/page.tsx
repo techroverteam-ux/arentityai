@@ -37,13 +37,16 @@ export default function Home() {
     setUser(userData);
     setShowLogin(false);
     setShowChat(true);
+    window.history.pushState({}, '', '/chat');
   };
 
   const handleEnterChat = () => {
     if (user) {
       setShowChat(true);
+      window.history.pushState({}, '', '/chat');
     } else {
       setShowLogin(true);
+      window.history.pushState({}, '', '/login');
     }
   };
 

@@ -1,12 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { useTheme } from '@/contexts/ThemeContext';
+import { Lock, User } from 'lucide-react';
 
 interface LoginProps {
   onLogin: (user: { username: string; role: string; name: string }) => void;
 }
 
 export default function Login({ onLogin }: LoginProps) {
+  const { theme } = useTheme();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -40,38 +43,51 @@ export default function Login({ onLogin }: LoginProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0f1419] via-[#1a1f29] to-[#0f1419] flex items-center justify-center p-4">
-      <div className="bg-[#1a1f29] border border-[#2d3748] rounded-lg p-8 w-full max-w-md">
-        <h1 className="text-3xl font-bold text-white mb-2">AREntity AI</h1>
-        <p className="text-gray-400 mb-6">Impact Analysis Platform</p>
+    <div className={`min-h-screen flex items-center justify-center p-4 ${theme === 'dark' ? 'bg-gradient-to-br from-[#0f1419] via-[#1a1f29] to-[#0f1419]' : 'bg-gradient-to-br from-gray-50 via-white to-gray-50'}`}>
+      <div className={`rounded-2xl p-8 w-full max-w-md shadow-2xl border ${theme === 'dark' ? 'bg-[#1a1f29] border-[#2d3748]' : 'bg-white border-gray-200'}`}>
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-12 h-12 bg-gradient-to-br from-blue-500 via-purple-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+            <span className="text-white font-black text-xl">AR</span>
+          </div>
+          <div>
+            <h1 className="text-2xl font-black bg-gradient-to-r from-blue-500 via-purple-600 to-indigo-600 bg-clip-text text-transparent">AREntity AI</h1>
+            <p className={`text-xs font-semibold ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>SDLC Governance Platform</p>
+          </div>
+        </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="text-sm text-gray-400 block mb-2">Username</label>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full bg-[#0f1419] text-white border border-[#2d3748] rounded px-4 py-2 focus:outline-none focus:border-[#0969da]"
-              placeholder="Enter username"
-              required
-            />
+            <label className={`text-sm block mb-2 font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-700'}`}>Username</label>
+            <div className="relative">
+              <User className={`absolute left-3 top-1/2 -translate-y-1/2 ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`} size={18} />
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className={`w-full rounded-lg px-10 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 border ${theme === 'dark' ? 'bg-[#0f1419] text-white border-[#2d3748]' : 'bg-gray-50 text-gray-900 border-gray-300'}`}
+                placeholder="Enter username"
+                required
+              />
+            </div>
           </div>
 
           <div>
-            <label className="text-sm text-gray-400 block mb-2">Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-[#0f1419] text-white border border-[#2d3748] rounded px-4 py-2 focus:outline-none focus:border-[#0969da]"
-              placeholder="Enter password"
-              required
-            />
+            <label className={`text-sm block mb-2 font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-700'}`}>Password</label>
+            <div className="relative">
+              <Lock className={`absolute left-3 top-1/2 -translate-y-1/2 ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`} size={18} />
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={`w-full rounded-lg px-10 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 border ${theme === 'dark' ? 'bg-[#0f1419] text-white border-[#2d3748]' : 'bg-gray-50 text-gray-900 border-gray-300'}`}
+                placeholder="Enter password"
+                required
+              />
+            </div>
           </div>
 
           {error && (
-            <div className="bg-red-900/20 border border-red-500 text-red-400 px-4 py-2 rounded text-sm">
+            <div className="bg-red-500/10 border border-red-500 text-red-500 px-4 py-3 rounded-lg text-sm font-medium">
               {error}
             </div>
           )}
@@ -79,31 +95,26 @@ export default function Login({ onLogin }: LoginProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#0969da] hover:bg-[#0860ca] text-white py-2 rounded font-semibold disabled:opacity-50"
+            className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white py-3 rounded-lg font-bold disabled:opacity-50 transform hover:scale-105 transition-all shadow-lg"
           >
             {loading ? 'Logging in...' : 'Login'}
           </button>
         </form>
 
-        <div className="mt-6 pt-6 border-t border-[#2d3748]">
-          <p className="text-xs text-gray-500 mb-2">Demo Credentials:</p>
+        <div className={`mt-6 pt-6 border-t ${theme === 'dark' ? 'border-[#2d3748]' : 'border-gray-200'}`}>
+          <p className={`text-xs mb-3 font-semibold ${theme === 'dark' ? 'text-gray-500' : 'text-gray-600'}`}>Demo Credentials:</p>
           <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="bg-[#0f1419] p-2 rounded">
-              <div className="text-gray-400">Developer</div>
-              <div className="text-white">dev / dev123</div>
-            </div>
-            <div className="bg-[#0f1419] p-2 rounded">
-              <div className="text-gray-400">QA</div>
-              <div className="text-white">qa / qa123</div>
-            </div>
-            <div className="bg-[#0f1419] p-2 rounded">
-              <div className="text-gray-400">Manager</div>
-              <div className="text-white">manager / mgr123</div>
-            </div>
-            <div className="bg-[#0f1419] p-2 rounded">
-              <div className="text-gray-400">Business</div>
-              <div className="text-white">business / biz123</div>
-            </div>
+            {[
+              {role: 'Developer', user: 'dev', pass: 'dev123'},
+              {role: 'QA', user: 'qa', pass: 'qa123'},
+              {role: 'Manager', user: 'manager', pass: 'mgr123'},
+              {role: 'Business', user: 'business', pass: 'biz123'}
+            ].map((cred, i) => (
+              <div key={i} className={`p-3 rounded-lg ${theme === 'dark' ? 'bg-[#0f1419]' : 'bg-gray-50'}`}>
+                <div className={`font-semibold ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>{cred.role}</div>
+                <div className={`font-mono ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{cred.user} / {cred.pass}</div>
+              </div>
+            ))}
           </div>
         </div>
       </div>

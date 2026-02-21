@@ -2,6 +2,7 @@
 
 import { useTheme } from '@/contexts/ThemeContext';
 import { useEffect, useState } from 'react';
+import { Rocket, BarChart3, Target, Search, AlertTriangle, Building2, Package, FileText, Shield, Zap, Briefcase, Users, TestTube, Code, Calendar, Link2, Eye, CheckCircle, Activity, Sun, Moon, Sparkles, Settings, Github, Linkedin, Mail, Twitter } from 'lucide-react';
 
 export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }) {
   const { theme, toggleTheme } = useTheme();
@@ -20,7 +21,7 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
         <div className="container mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 bg-gradient-to-br from-blue-500 via-purple-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg animate-pulse">
-              <span className="text-white font-black text-2xl">AR</span>
+              <Shield className="text-white w-8 h-8" />
             </div>
             <div>
               <span className="text-3xl font-black bg-gradient-to-r from-blue-500 via-purple-600 to-indigo-600 bg-clip-text text-transparent animate-gradient">
@@ -31,7 +32,7 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
           </div>
           <div className="flex items-center gap-4">
             <button onClick={toggleTheme} className={`p-2 rounded-lg transition-all ${theme === 'dark' ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}>
-              {theme === 'dark' ? '☀️' : '🌙'}
+              {theme === 'dark' ? <Sun className="w-5 h-5 text-yellow-400" /> : <Moon className="w-5 h-5 text-gray-600" />}
             </button>
             <button onClick={onEnterChat} className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-bold hover:from-blue-700 hover:to-purple-700 transform hover:scale-105 transition-all shadow-lg">
               Request Demo
@@ -46,23 +47,23 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
         <div className="container mx-auto px-6 relative z-10">
           <div className="max-w-5xl mx-auto text-center mb-16 animate-fade-in">
             <div className="inline-block mb-6 px-6 py-2 bg-gradient-to-r from-blue-500/20 to-purple-500/20 rounded-full border border-blue-500/30">
-              <span className="text-blue-500 font-bold">🚀 Next-Gen SDLC Intelligence</span>
+              <span className="text-blue-500 font-bold flex items-center gap-2 justify-center"><Rocket className="w-5 h-5" /> Next-Gen SDLC Intelligence</span>
             </div>
             <h1 className={`text-6xl md:text-8xl font-black mb-8 leading-tight animate-slide-up ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
               <span className="bg-gradient-to-r from-blue-500 via-purple-600 to-indigo-600 bg-clip-text text-transparent">AREntity AI</span>
             </h1>
-            <p className={`text-3xl md:text-4xl font-bold mb-6 animate-slide-up animation-delay-200 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`}>
+            <p className={`text-3xl md:font-bold mb-6 animate-slide-up animation-delay-200 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`}>
               AI-Powered SDLC Governance & Impact Intelligence
             </p>
             <p className={`text-xl mb-10 leading-relaxed max-w-4xl mx-auto animate-slide-up animation-delay-400 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>
               Transform development oversight with structured role-based intelligence. Manage end-to-end software governance across all roles with traceability, impact visibility, and SBOM integration.
             </p>
             <div className="flex flex-wrap gap-4 justify-center animate-slide-up animation-delay-600">
-              <button onClick={onEnterChat} className="px-10 py-5 bg-gradient-to-r from-blue-600 to-purple-600 text-white text-xl font-black rounded-xl hover:from-blue-700 hover:to-purple-700 transform hover:scale-110 transition-all shadow-2xl hover:shadow-blue-500/50">
-                🚀 Launch Platform
+              <button onClick={onEnterChat} className="px-10 py-5 bg-gradient-to-r from-blue-600 to-purple-600 text-white text-xl font-black rounded-xl hover:from-blue-700 hover:to-purple-700 transform hover:scale-110 transition-all shadow-2xl hover:shadow-blue-500/50 flex items-center gap-3 mx-auto">
+                <Rocket className="w-6 h-6" /> Launch Platform
               </button>
-              <button className={`px-10 py-5 text-xl font-black rounded-xl border-2 transition-all transform hover:scale-105 ${theme === 'dark' ? 'border-blue-500 text-blue-400 hover:bg-blue-500/10' : 'border-blue-600 text-blue-600 hover:bg-blue-50'}`}>
-                📊 View Demo
+              <button className={`px-10 py-5 text-xl font-black rounded-xl border-2 transition-all transform hover:scale-105 flex items-center gap-3 mx-auto ${theme === 'dark' ? 'border-blue-500 text-blue-400 hover:bg-blue-500/10' : 'border-blue-600 text-blue-600 hover:bg-blue-50'}`}>
+                <BarChart3 className="w-6 h-6" /> View Demo
               </button>
             </div>
           </div>
@@ -137,24 +138,23 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
       <section id="features" className={`py-20 ${theme === 'dark' ? 'bg-gradient-to-br from-gray-900 to-gray-800' : 'bg-gradient-to-br from-gray-50 to-white'}`}>
         <div className="container mx-auto px-6">
           <div className="text-center mb-16 animate-fade-in">
-            <h2 className={`text-5xl font-black mb-6 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-              🎯 Central Parent Entity Control
+            <h2 className={`text-5xl font-black mb-6 flex items-center gap-4 justify-center ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+              <Target className="w-12 h-12 text-blue-500" /> Central Parent Entity Control
             </h2>
             <p className={`text-xl max-w-3xl mx-auto ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>
               The Parent Entity acts as the governing layer, enabling visibility and control across:
             </p>
           </div>
-          <div className="grid md:grid-cols-5 gap-6 max-w-6xl mx-auto">
+          <div className="grid md:grid-cols-4 gap-6 max-w-6xl mx-auto">
             {[
-              {name: 'Business', icon: '💼', color: 'from-blue-500 to-cyan-500'},
-              {name: 'Managers', icon: '👨‍💼', color: 'from-purple-500 to-pink-500'},
-              {name: 'QA/QC', icon: '🧪', color: 'from-green-500 to-emerald-500'},
-              {name: 'Developers', icon: '👨‍💻', color: 'from-orange-500 to-red-500'},
-              {name: 'SBOM', icon: '📦', color: 'from-indigo-500 to-blue-500'}
+              {name: 'Business', Icon: Briefcase, color: 'from-blue-500 to-cyan-500'},
+              {name: 'Managers', Icon: Users, color: 'from-purple-500 to-pink-500'},
+              {name: 'QA/QC', Icon: TestTube, color: 'from-green-500 to-emerald-500'},
+              {name: 'Developers', Icon: Code, color: 'from-orange-500 to-red-500'},
             ].map((role, idx) => (
               <div key={idx} className={`text-center p-6 rounded-xl ${theme === 'dark' ? 'bg-gray-800 hover:bg-gray-750' : 'bg-white hover:bg-gray-50'} shadow-lg hover:shadow-2xl transform hover:-translate-y-2 hover:scale-105 transition-all border ${theme === 'dark' ? 'border-gray-700' : 'border-gray-200'} animate-slide-up`} style={{animationDelay: `${idx * 100}ms`}}>
-                <div className={`w-20 h-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br ${role.color} flex items-center justify-center text-white text-4xl shadow-lg transform hover:rotate-12 transition-transform`}>
-                  {role.icon}
+                <div className={`w-20 h-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br ${role.color} flex items-center justify-center text-white shadow-lg transform hover:rotate-12 transition-transform`}>
+                  <role.Icon className="w-10 h-10" />
                 </div>
                 <h3 className={`font-bold text-lg ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{role.name}</h3>
               </div>
@@ -175,28 +175,28 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
           <div className="grid md:grid-cols-2 gap-8 max-w-6xl mx-auto">
             {[
               {
-                icon: '🏢',
+                Icon: Building2,
                 title: 'Business Layer',
                 gradient: 'from-blue-500 to-cyan-500',
                 items: ['Define project scope', 'Initiate requirement updates', 'Track requirement lifecycle', 'Monitor risk categorization', 'Maintain version history & approvals'],
                 footer: 'All changes documented with grading and impact tagging.'
               },
               {
-                icon: '👨💼',
+                Icon: Users,
                 title: 'Manager Oversight',
                 gradient: 'from-purple-500 to-pink-500',
                 items: ['Impacted development visibility', 'Graphical change representation', 'Risk-based module categorization', 'Cost estimation input', 'Feature-level tracking'],
                 footer: 'Informed decision-making before deployment.'
               },
               {
-                icon: '🧪',
+                Icon: TestTube,
                 title: 'QA / QC Validation',
                 gradient: 'from-green-500 to-emerald-500',
                 items: ['Track impacted test cases', 'Identify dependent modules', 'Validate impacted areas', 'Compliance grading (A/B/C/D)'],
                 footer: 'Quality assurance aligned with governance.'
               },
               {
-                icon: '👨💻',
+                Icon: Code,
                 title: 'Developer Impact Intelligence',
                 gradient: 'from-orange-500 to-red-500',
                 items: ['Instant impacted module visibility', 'Code impact analysis', 'Risk category awareness', 'Compliance scoring', 'Structured Developer Mode'],
@@ -204,8 +204,8 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
               }
             ].map((role, idx) => (
               <div key={idx} className={`group p-8 rounded-2xl ${theme === 'dark' ? 'bg-gray-900 border-2 border-gray-800 hover:border-transparent' : 'bg-white border-2 border-gray-200 hover:border-transparent'} shadow-xl hover:shadow-2xl transform hover:-translate-y-2 transition-all animate-slide-up`} style={{animationDelay: `${idx * 150}ms`}}>
-                <div className={`inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br ${role.gradient} text-5xl mb-4 transform group-hover:scale-110 group-hover:rotate-6 transition-all shadow-lg`}>
-                  {role.icon}
+                <div className={`inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br ${role.gradient} mb-4 transform group-hover:scale-110 group-hover:rotate-6 transition-all shadow-lg`}>
+                  <role.Icon className="w-10 h-10 text-white" />
                 </div>
                 <h3 className={`text-2xl font-bold mb-4 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{role.title}</h3>
                 <ul className="space-y-2 mb-4">
@@ -228,7 +228,7 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
         <div className="container mx-auto px-6">
           <div className="max-w-5xl mx-auto">
             <div className="flex items-center gap-4 mb-6 animate-fade-in">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-4xl shadow-lg animate-pulse">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg animate-pulse">
                 📦
               </div>
               <h2 className={`text-5xl font-black ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
@@ -239,15 +239,15 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
               <div className="animate-slide-right">
                 <ul className="space-y-4">
                   {[
-                    {text: 'Weekly SBOM tracking', icon: '📅'},
-                    {text: 'Dependency graph monitoring', icon: '🔗'},
-                    {text: 'Third-party package visibility', icon: '👁️'},
-                    {text: 'Security risk identification', icon: '🛡️'},
-                    {text: 'Regulatory compliance alignment', icon: '✅'}
+                    {text: 'Weekly SBOM tracking', Icon: Calendar},
+                    {text: 'Dependency graph monitoring', Icon: Link2},
+                    {text: 'Third-party package visibility', Icon: Eye},
+                    {text: 'Security risk identification', Icon: Shield},
+                    {text: 'Regulatory compliance alignment', Icon: CheckCircle}
                   ].map((item, i) => (
                     <li key={i} className={`flex items-start gap-3 text-lg ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} animate-slide-right`} style={{animationDelay: `${i * 100}ms`}}>
-                      <span className="text-3xl">{item.icon}</span>
-                      <span className="mt-1">{item.text}</span>
+                      <item.Icon className="w-7 h-7 text-blue-500 flex-shrink-0" />
+                      <span>{item.text}</span>
                     </li>
                   ))}
                 </ul>
@@ -330,18 +330,18 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
           </h2>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
             {[
-              {icon: '🎯', text: 'Role-based structured workflow', color: 'from-blue-500 to-cyan-500'},
-              {icon: '🔍', text: 'End-to-end impact visibility', color: 'from-purple-500 to-pink-500'},
-              {icon: '⚠️', text: 'Risk grading & categorization', color: 'from-orange-500 to-red-500'},
-              {icon: '🏛️', text: 'Centralized governance', color: 'from-green-500 to-emerald-500'},
-              {icon: '📦', text: 'Automated SBOM tracking', color: 'from-indigo-500 to-blue-500'},
-              {icon: '📝', text: 'Compliance-ready documentation', color: 'from-yellow-500 to-orange-500'},
-              {icon: '🛡️', text: 'Reduced development risk', color: 'from-red-500 to-pink-500'},
-              {icon: '⚡', text: 'Real-time intelligence', color: 'from-cyan-500 to-blue-500'}
+              {Icon: Target, text: 'Role-based structured workflow', color: 'from-blue-500 to-cyan-500'},
+              {Icon: Search, text: 'End-to-end impact visibility', color: 'from-purple-500 to-pink-500'},
+              {Icon: AlertTriangle, text: 'Risk grading & categorization', color: 'from-orange-500 to-red-500'},
+              {Icon: Building2, text: 'Centralized governance', color: 'from-green-500 to-emerald-500'},
+              {Icon: Package, text: 'Automated SBOM tracking', color: 'from-indigo-500 to-blue-500'},
+              {Icon: FileText, text: 'Compliance-ready documentation', color: 'from-yellow-500 to-orange-500'},
+              {Icon: Shield, text: 'Reduced development risk', color: 'from-red-500 to-pink-500'},
+              {Icon: Zap, text: 'Real-time intelligence', color: 'from-cyan-500 to-blue-500'}
             ].map((benefit, i) => (
               <div key={i} className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-gray-900' : 'bg-white'} shadow-lg hover:shadow-2xl transform hover:-translate-y-2 transition-all animate-slide-up`} style={{animationDelay: `${i * 100}ms`}}>
-                <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${benefit.color} flex items-center justify-center text-2xl mb-3 shadow-lg`}>
-                  {benefit.icon}
+                <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${benefit.color} flex items-center justify-center mb-3 shadow-lg`}>
+                  <benefit.Icon className="w-7 h-7 text-white" />
                 </div>
                 <span className={`font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{benefit.text}</span>
               </div>
@@ -458,7 +458,7 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
           {/* Bottom Bar */}
           <div className={`pt-8 border-t flex flex-wrap justify-between items-center gap-4 ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
             <div className={`text-sm ${theme === 'dark' ? 'text-gray-500' : 'text-gray-600'}`}>
-              © 2024 AREntity AI. All rights reserved. Built with ❤️ for enterprise software governance.
+              © 2026 AREntity AI. All rights reserved. Built with ❤️ for enterprise software governance.
             </div>
             <div className="flex gap-6">
               {[
