@@ -6,6 +6,7 @@ interface ChatHeaderProps {
   onOpenContext: () => void;
   onOpenSearch: () => void;
   onExport: () => void;
+  onClearChat: () => void;
 }
 
 export default function ChatHeader({
@@ -13,7 +14,8 @@ export default function ChatHeader({
   onOpenSettings,
   onOpenContext,
   onOpenSearch,
-  onExport
+  onExport,
+  onClearChat
 }: ChatHeaderProps) {
   return (
     <div className="h-14 bg-[#1a1f29] border-b border-[#2d3748] flex items-center justify-between px-4">
@@ -27,6 +29,9 @@ export default function ChatHeader({
         </button>
         <button onClick={onExport} className="p-1.5 text-gray-400 hover:text-white rounded hover:bg-[#2d3748]" title="Export">
           ⬇️
+        </button>
+        <button onClick={onClearChat} className="p-1.5 text-gray-400 hover:text-white rounded hover:bg-[#2d3748]" title="Clear Chat">
+          🗑️
         </button>
         <button onClick={onOpenSettings} className="p-1.5 text-gray-400 hover:text-white rounded hover:bg-[#2d3748]" title="Settings">
           ⚙️

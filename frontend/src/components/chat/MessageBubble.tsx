@@ -39,7 +39,47 @@ export default function MessageBubble({ message, userRole, onRegenerate, onFeedb
       }
     }
 
-    const parts = message.content.split(/(```[\s\S]*?```)/g);
+    // Check if content should be parsed for role-based sections
+    const content = message.content;
+    
+    // Developer role parsing
+    if (content.includes('Code Comparison') || content.includes('Impact Analysis') || content.includes('Technical Root Cause')) {
+      const data = {
+        impactAnalysis: content,
+        impactedAreas: content.match(/(?:impacted|affected).*?:/gi) ? ['API', 'Data Model', 'UI', 'Integration'] : undefined
+      };
+      return <DeveloperOutput data={data} />;
+    }
+    
+    // QA role parsing
+    if (content.includes('Test Case') || content.includes('<TestCase>')) {
+      return <QAOutput data={{ testCasesXML: content }} />;
+    }
+    
+    // Manager role parsing
+    if (content.includes('man-hours') || content.includes('story points') || content.includes('estimation')) {
+      const manHoursMatch = content.match(/(\d+)\s*man-hours/i);
+      const storyPointsMatch = content.match(/(\d+)\s*story points/i);
+      const data = {
+        summary: content.split('\n')[0],
+        manHours: manHoursMatch ? parseInt(manHoursMatch[1]) : undefined,
+        storyPoints: storyPointsMatch ? parseInt(storyPointsMatch[1]) : undefined,
+        riskScore: content.match(/risk.*?(low|medium|high)/i)?.[1] || undefined
+      };
+      return <ManagerOutput data={data} />;
+    }
+    
+    // Business role parsing
+    if (content.includes('User Story') || content.includes('Acceptance Criteria')) {
+      const data = {
+        userStory: content.split('Acceptance Criteria')[0],
+        acceptanceCriteria: content.match(/Acceptance Criteria[:\s]*([\s\S]*)/)?.[1]?.split('\n').filter(Boolean)
+      };
+      return <BusinessOutput data={data} />;
+    }
+
+    // Default: Parse code blocks
+    const parts = content.split(/(```[\s\S]*?```)/g);
     return parts.map((part, idx) => {
       if (part.startsWith('```')) {
         const match = part.match(/```(\w+)?\n([\s\S]*?)```/);

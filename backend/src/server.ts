@@ -6,6 +6,8 @@ import chatRouter from './routes/chat';
 import modelsRouter from './routes/models';
 import authRouter from './routes/auth';
 import uploadRouter from './routes/upload';
+import libraryRouter from './routes/library';
+import complianceRouter from './routes/compliance';
 
 // Load .env from parent directory
 dotenv.config({ path: path.join(__dirname, '../../.env') });
@@ -20,6 +22,8 @@ app.use('/api', chatRouter);
 app.use('/api', modelsRouter);
 app.use('/api/auth', authRouter);
 app.use('/api', uploadRouter);
+app.use('/api', libraryRouter);
+app.use('/api', complianceRouter);
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', provider: process.env.LLM_PROVIDER || 'openrouter' });

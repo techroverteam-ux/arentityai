@@ -1,5 +1,6 @@
-import React from 'react';
-import { Plus, LogOut } from 'lucide-react';
+import React, { useState } from 'react';
+import { Plus, LogOut, Trash2 } from 'lucide-react';
+import DeleteConfirmModal from './DeleteConfirmModal';
 
 interface ChatSession {
   id: string;
@@ -15,6 +16,7 @@ interface ChatSidebarProps {
   onSessionSelect: (sessionId: string) => void;
   onNewChat: () => void;
   onLogout: () => void;
+  onDeleteSession: (sessionId: string) => void;
 }
 
 export default function ChatSidebar({
@@ -24,8 +26,14 @@ export default function ChatSidebar({
   userRole,
   onSessionSelect,
   onNewChat,
-  onLogout
+  onLogout,
+  onDeleteSession
 }: ChatSidebarProps) {
+  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; sessionId: string; title: string }>({ 
+    isOpen: false, 
+    sessionId: '', 
+    title: '' 
+  });
   return (
     <div className="w-64 bg-[#1a1f29] border-r border-[#2d3748] flex flex-col h-screen">
       <div className="p-3 border-b border-[#2d3748]">
@@ -42,26 +50,58 @@ export default function ChatSidebar({
 
       <div className="flex-1 overflow-y-auto px-2 mt-2">
         {sessions.map((session) => (
-          <button
+          <div
             key={session.id}
-            onClick={() => onSessionSelect(session.id)}
-            className={`w-full text-left p-2 mb-1 rounded text-sm ${
-              session.id === currentSessionId
-                ? 'bg-[#2d3748] text-white'
-                : 'text-gray-400 hover:bg-[#2d3748] hover:text-white'
+            className={`group relative mb-1 rounded ${
+              session.id === currentSessionId ? 'bg-[#2d3748]' : 'hover:bg-[#2d3748]'
             }`}
           >
-            <div className="truncate text-xs">{session.title}</div>
-            <div className="text-[10px] text-gray-500 mt-0.5">
-              {new Date(session.timestamp).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-')}
-            </div>
-          </button>
+            <button
+              onClick={() => onSessionSelect(session.id)}
+              className="w-full text-left p-2 text-sm"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <div className={`truncate text-xs ${
+                    session.id === currentSessionId ? 'text-white' : 'text-gray-400'
+                  }`}>{session.title}</div>
+                  <div className="text-[10px] text-gray-500 mt-0.5">
+                    {new Date(session.timestamp).toLocaleString('en-US', { 
+                      month: 'short', 
+                      day: 'numeric', 
+                      hour: '2-digit', 
+                      minute: '2-digit' 
+                    })}
+                  </div>
+                </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDeleteModal({ isOpen: true, sessionId: session.id, title: session.title });
+                  }}
+                  className="opacity-0 group-hover:opacity-100 p-1 hover:bg-red-600/20 rounded"
+                >
+                  <Trash2 size={12} className="text-red-400" />
+                </button>
+              </div>
+            </button>
+          </div>
         ))}
       </div>
 
       <button onClick={onLogout} className="m-3 px-3 py-2 bg-[#2d3748] hover:bg-[#3d4758] text-white rounded text-sm flex items-center justify-center gap-2">
         <LogOut size={16} /> Logout
       </button>
+
+      <DeleteConfirmModal
+        isOpen={deleteModal.isOpen}
+        title={deleteModal.title}
+        onConfirm={() => {
+          onDeleteSession(deleteModal.sessionId);
+          setDeleteModal({ isOpen: false, sessionId: '', title: '' });
+        }}
+        onCancel={() => setDeleteModal({ isOpen: false, sessionId: '', title: '' })}
+      />
     </div>
   );
 }
