@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, LogOut, Trash2 } from 'lucide-react';
 import DeleteConfirmModal from './DeleteConfirmModal';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface ChatSession {
   id: string;
@@ -29,22 +30,37 @@ export default function ChatSidebar({
   onLogout,
   onDeleteSession
 }: ChatSidebarProps) {
+  const { theme } = useTheme();
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; sessionId: string; title: string }>({ 
     isOpen: false, 
     sessionId: '', 
     title: '' 
   });
   return (
-    <div className="w-64 bg-[#1a1f29] border-r border-[#2d3748] flex flex-col h-screen">
-      <div className="p-3 border-b border-[#2d3748]">
-        <h2 className="text-sm font-semibold text-white">ArEntity AI</h2>
-        <div className="text-xs text-gray-400 mt-1">
-          <div className="truncate">{username}</div>
-          <div className="text-[10px] text-blue-400">{userRole}</div>
+    <div className={`w-64 md:w-64 hidden md:flex border-r flex-col h-screen ${
+      theme === 'dark' ? 'bg-[#1a1f29] border-[#2d3748]' : 'bg-gray-50 border-gray-200'
+    }`}>
+      <div className={`p-3 border-b ${
+        theme === 'dark' ? 'border-[#2d3748]' : 'border-gray-200'
+      }`}>
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+            <span className="text-white font-bold text-sm">AR</span>
+          </div>
+          <div>
+            <h2 className={`text-sm font-bold bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent`}>
+              AREntity AI
+            </h2>
+            <div className={`text-[10px] ${
+              theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
+            }`}>
+              {username} • <span className="text-blue-500">{userRole}</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      <button onClick={onNewChat} className="mx-3 mt-3 px-3 py-2 bg-[#0969da] hover:bg-[#0860ca] text-white rounded text-sm flex items-center justify-center gap-2">
+      <button onClick={onNewChat} className="mx-3 mt-3 px-3 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg text-sm flex items-center justify-center gap-2 font-medium shadow-lg">
         <Plus size={16} /> New Chat
       </button>
 
@@ -53,7 +69,9 @@ export default function ChatSidebar({
           <div
             key={session.id}
             className={`group relative mb-1 rounded ${
-              session.id === currentSessionId ? 'bg-[#2d3748]' : 'hover:bg-[#2d3748]'
+              session.id === currentSessionId 
+                ? theme === 'dark' ? 'bg-[#2d3748]' : 'bg-gray-200'
+                : theme === 'dark' ? 'hover:bg-[#2d3748]' : 'hover:bg-gray-100'
             }`}
           >
             <button
@@ -63,9 +81,13 @@ export default function ChatSidebar({
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
                   <div className={`truncate text-xs ${
-                    session.id === currentSessionId ? 'text-white' : 'text-gray-400'
+                    session.id === currentSessionId 
+                      ? theme === 'dark' ? 'text-white' : 'text-gray-900'
+                      : theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
                   }`}>{session.title}</div>
-                  <div className="text-[10px] text-gray-500 mt-0.5">
+                  <div className={`text-[10px] mt-0.5 ${
+                    theme === 'dark' ? 'text-gray-500' : 'text-gray-400'
+                  }`}>
                     {new Date(session.timestamp).toLocaleString('en-US', { 
                       month: 'short', 
                       day: 'numeric', 
@@ -89,7 +111,9 @@ export default function ChatSidebar({
         ))}
       </div>
 
-      <button onClick={onLogout} className="m-3 px-3 py-2 bg-[#2d3748] hover:bg-[#3d4758] text-white rounded text-sm flex items-center justify-center gap-2">
+      <button onClick={onLogout} className={`m-3 px-3 py-2 rounded text-sm flex items-center justify-center gap-2 ${
+        theme === 'dark' ? 'bg-[#2d3748] hover:bg-[#3d4758] text-white' : 'bg-gray-200 hover:bg-gray-300 text-gray-900'
+      }`}>
         <LogOut size={16} /> Logout
       </button>
 

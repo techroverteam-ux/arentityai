@@ -220,20 +220,22 @@ ${message}`;
     
     sendEvent('progress', { message: '✅ **Analysis complete**' });
     
-    const followUpSuggestions = role === 'Developer' ? [
+    // Only send suggestions if actual analysis was done (not just greetings)
+    const hasAnalysis = projectChunks.length > 0 && relevantChunks.length > 0;
+    const followUpSuggestions = hasAnalysis && role === 'Developer' ? [
       'Show security vulnerabilities',
       'Analyze SBOM dependencies',
       'Generate code comparison'
-    ] : role === 'QA' ? [
+    ] : hasAnalysis && role === 'QA' ? [
       'Generate XML test cases',
       'Show regression scenarios'
-    ] : role === 'Manager' ? [
+    ] : hasAnalysis && role === 'Manager' ? [
       'Show man-hours breakdown',
       'Generate risk assessment'
-    ] : [
+    ] : hasAnalysis && role === 'Business' ? [
       'Refine acceptance criteria',
       'Show business impact'
-    ];
+    ] : [];
     
     sendEvent('complete', { response, followUpSuggestions });
     res.end();

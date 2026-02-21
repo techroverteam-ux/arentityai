@@ -1,5 +1,6 @@
 import React, { useState, useRef, KeyboardEvent } from 'react';
 import MentionSuggestions from '../context/MentionSuggestions';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface ChatInputProps {
   onSend: (message: string, mentions: string[]) => void;
@@ -7,6 +8,7 @@ interface ChatInputProps {
 }
 
 export default function ChatInput({ onSend, disabled }: ChatInputProps) {
+  const { theme } = useTheme();
   const [input, setInput] = useState('');
   const [mentions, setMentions] = useState<string[]>([]);
   const [showMentions, setShowMentions] = useState(false);
@@ -30,12 +32,7 @@ export default function ChatInput({ onSend, disabled }: ChatInputProps) {
   };
 
   const handleMentionSelect = (mention: string) => {
-    const cursorPos = textareaRef.current?.selectionStart || 0;
-    const textBeforeCursor = input.slice(0, cursorPos);
-    const textAfterCursor = input.slice(cursorPos);
-    const newText = textBeforeCursor.replace(/@\w*$/, `@${mention} `) + textAfterCursor;
-    
-    setInput(newText);
+    setInput(input + mention + ' ');
     setMentions([...mentions, mention]);
     setShowMentions(false);
     textareaRef.current?.focus();
@@ -57,7 +54,9 @@ export default function ChatInput({ onSend, disabled }: ChatInputProps) {
   };
 
   return (
-    <div className="relative border-t border-[#2d3748] bg-[#1a1f29]">
+    <div className={`relative border-t ${
+      theme === 'dark' ? 'border-[#2d3748] bg-[#1a1f29]' : 'border-gray-200 bg-white'
+    }`}>
       {showMentions && (
         <MentionSuggestions
           query={mentionQuery}
@@ -65,8 +64,10 @@ export default function ChatInput({ onSend, disabled }: ChatInputProps) {
           onClose={() => setShowMentions(false)}
         />
       )}
-      <div className="px-3 pt-2 pb-1">
-        <div className="text-[10px] text-gray-500 mb-1.5">
+      <div className="px-2 md:px-3 pt-2 pb-1">
+        <div className={`text-[10px] mb-1.5 hidden md:block ${
+          theme === 'dark' ? 'text-gray-500' : 'text-gray-400'
+        }`}>
           Enter to send • @ for mentions • Shift+Enter for new line
         </div>
         <div className="flex gap-2">
@@ -77,13 +78,19 @@ export default function ChatInput({ onSend, disabled }: ChatInputProps) {
             onKeyDown={handleKeyDown}
             placeholder="Ask ArEntity AI..."
             disabled={disabled}
-            className="flex-1 bg-[#0f1419] text-white rounded-lg p-2.5 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-[#0969da] border border-[#2d3748]"
+            className={`flex-1 rounded-lg p-2.5 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-[#0969da] border ${
+              theme === 'dark' ? 'bg-[#0f1419] text-white border-[#2d3748]' : 'bg-gray-50 text-gray-900 border-gray-300'
+            }`}
             rows={2}
           />
           <button
             onClick={handleSend}
             disabled={disabled || !input.trim()}
-            className="px-4 bg-[#0969da] hover:bg-[#0860ca] disabled:bg-[#2d3748] disabled:text-gray-500 text-white rounded-lg text-sm font-medium"
+            className={`px-4 rounded-lg text-sm font-medium ${
+              disabled || !input.trim() 
+                ? theme === 'dark' ? 'bg-[#2d3748] text-gray-500' : 'bg-gray-200 text-gray-400'
+                : 'bg-[#0969da] hover:bg-[#0860ca] text-white'
+            }`}
           >
             Send
           </button>

@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import MessageBubble from './MessageBubble';
 import StreamingMessage from './StreamingMessage';
 import FollowUpSuggestions from './FollowUpSuggestions';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface Message {
   id: string;
@@ -33,6 +34,7 @@ export default function ChatMessages({
   onFeedback,
   onFollowUpSelect
 }: ChatMessagesProps) {
+  const { theme } = useTheme();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -48,20 +50,28 @@ export default function ChatMessages({
         <div className="flex items-center justify-center h-full">
           <div className="max-w-3xl px-6">
             <div className="text-center mb-6">
-              <h2 className="text-3xl font-bold text-white mb-2">Welcome to AREntity AI</h2>
-              <div className="h-1 w-20 bg-blue-500 mx-auto rounded"></div>
+              <h2 className={`text-3xl font-bold mb-2 ${
+                theme === 'dark' ? 'text-white' : 'text-gray-900'
+              }`}>Welcome to AREntity AI</h2>
+              <div className="h-1 w-20 bg-gradient-to-r from-blue-500 to-purple-600 mx-auto rounded"></div>
             </div>
-            <div className="bg-gradient-to-br from-[#1a1f29] to-[#0f1419] rounded-xl p-6 border border-[#2d3748] shadow-xl">
-              <div className="text-gray-200 leading-relaxed space-y-3">
+            <div className={`rounded-xl p-6 border shadow-xl ${
+              theme === 'dark' 
+                ? 'bg-gradient-to-br from-[#1a1f29] to-[#0f1419] border-[#2d3748]'
+                : 'bg-gradient-to-br from-white to-gray-50 border-gray-200'
+            }`}>
+              <div className={`leading-relaxed space-y-3 ${
+                theme === 'dark' ? 'text-gray-200' : 'text-gray-700'
+              }`}>
                 {messages[0].content.split('\n').slice(2).map((line, idx) => {
                   if (line.startsWith('As a')) {
-                    return <div key={idx} className="text-blue-400 font-semibold text-base mb-2">{line}</div>;
+                    return <div key={idx} className="text-blue-500 font-semibold text-base mb-2">{line}</div>;
                   }
                   if (line.startsWith('•')) {
                     return <div key={idx} className="flex items-start gap-3 ml-2"><span className="text-blue-500 text-lg">•</span><span className="text-sm">{line.substring(2)}</span></div>;
                   }
                   if (line.includes('Let\'s')) {
-                    return <div key={idx} className="text-green-400 font-medium text-base mt-4 text-center">{line}</div>;
+                    return <div key={idx} className="text-green-500 font-medium text-base mt-4 text-center">{line}</div>;
                   }
                   return line ? <div key={idx} className="text-sm">{line}</div> : null;
                 })}

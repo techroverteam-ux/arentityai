@@ -11,6 +11,7 @@ import ChatSearch from './search/ChatSearch';
 import ApprovalModal from './chat/ApprovalModal';
 import ChatNameModal from './chat/ChatNameModal';
 import { exportChat } from './export/ExportChat';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface ChatInterfaceProps {
   user: { username: string; role: string };
@@ -32,6 +33,7 @@ interface Message {
 }
 
 export default function ChatInterface({ user }: ChatInterfaceProps) {
+  const { theme } = useTheme();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -67,6 +69,13 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
   }, [user.username]);
 
   const handleNewChat = () => {
+    // Check if current chat is empty (only has welcome message)
+    const currentSession = sessions.find(s => s.id === currentSessionId);
+    if (currentSession && currentSession.messages.length === 1 && 
+        currentSession.messages[0].content.includes('Welcome to AREntity AI')) {
+      return; // Don't create new chat if current one is empty
+    }
+
     const roleMessages: Record<string, string> = {
       Developer: "Hi there! Welcome to AREntity AI.\n\nAs a Developer, I can help you with:\n• Code comparison & impact analysis\n• Security vulnerability detection\n• SBOM dependency analysis\n• Technical root cause identification\n• API, UI, and data model impact assessment\n• Agile metrics (complexity, risk, dev hours)\n\nLet's analyze your code!",
       QA: "Hi there! Welcome to AREntity AI.\n\nAs a QA, I can help you with:\n• Generate XML test cases\n• Positive, negative & boundary scenarios\n• Regression test coverage\n• API & integration test cases\n• Deep impacted area testing\n• SBOM vulnerability testing\n\nLet's ensure quality!",
@@ -268,7 +277,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
   const currentSession = sessions.find(s => s.id === currentSessionId);
 
   return (
-    <div className="flex h-screen bg-[#0f1419]">
+    <div className={`flex h-screen ${theme === 'dark' ? 'bg-[#0f1419]' : 'bg-gray-50'}`}>
       <ChatSidebar
         sessions={sessions}
         currentSessionId={currentSessionId}
@@ -280,7 +289,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
         onDeleteSession={handleDeleteSession}
       />
       
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col min-w-0">
         <ChatHeader
           title={currentSession?.title || 'New Chat'}
           onOpenSettings={() => setShowSettings(true)}

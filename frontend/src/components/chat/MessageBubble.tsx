@@ -5,6 +5,7 @@ import DeveloperOutput from '../output/DeveloperOutput';
 import QAOutput from '../output/QAOutput';
 import ManagerOutput from '../output/ManagerOutput';
 import BusinessOutput from '../output/BusinessOutput';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface MessageBubbleProps {
   message: {
@@ -23,6 +24,7 @@ interface MessageBubbleProps {
 }
 
 export default function MessageBubble({ message, userRole, onRegenerate, onFeedback }: MessageBubbleProps) {
+  const { theme } = useTheme();
   const isUser = message.role === 'user';
   
   const renderContent = () => {
@@ -115,9 +117,11 @@ export default function MessageBubble({ message, userRole, onRegenerate, onFeedb
   };
 
   return (
-    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-3`}>
-      <div className={`max-w-[75%] rounded-lg p-3 text-sm ${
-        isUser ? 'bg-[#0969da] text-white' : 'bg-[#1a1f29] text-gray-100 border border-[#2d3748]'
+    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-3 px-2 md:px-0`}>
+      <div className={`max-w-[85%] md:max-w-[75%] rounded-lg p-2.5 md:p-3 text-xs md:text-sm ${
+        isUser 
+          ? 'bg-[#0969da] text-white' 
+          : theme === 'dark' ? 'bg-[#1a1f29] text-gray-100 border border-[#2d3748]' : 'bg-white text-gray-900 border border-gray-200'
       }`}>
         {renderContent()}
         {!isUser && (
