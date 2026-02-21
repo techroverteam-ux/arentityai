@@ -2,8 +2,11 @@ import { Router, Request, Response } from 'express';
 import { LLMProvider } from '../adapters/LLMProvider';
 import { OpenRouterProvider } from '../adapters/OpenRouterProvider';
 import { OllamaProvider } from '../adapters/OllamaProvider';
+import { GroqProvider } from '../adapters/GroqProvider';
 import { ProjectLoader } from '../services/ProjectLoader';
 import { RAGService } from '../services/RAGService';
+import { SecurityService } from '../services/SecurityService';
+import { DEVELOPER_PROMPT, QA_PROMPT, MANAGER_PROMPT, BUSINESS_PROMPT } from '../prompts/systemPrompts';
 
 const router = Router();
 
@@ -119,6 +122,13 @@ const ragService = new RAGService();
 function getLLMProvider(): LLMProvider {
   const provider = process.env.LLM_PROVIDER || 'openrouter';
   
+  if (provider === 'groq') {
+    const apiKey = process.env.GROQ_API_KEY;
+    if (!apiKey) throw new Error('GROQ_API_KEY not set');
+    const model = process.env.GROQ_MODEL || 'llama-3.1-8b-instant';
+    return new GroqProvider(apiKey, model);
+  }
+  
   if (provider === 'ollama') {
     const ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
     const ollamaModel = process.env.OLLAMA_MODEL || 'deepseek-coder';
@@ -132,7 +142,7 @@ function getLLMProvider(): LLMProvider {
 
 router.post('/chat', async (req: Request, res: Response) => {
   try {
-    const { message, role, username, mentions } = req.body;
+    const { message, role, username, mentions, attachments } = req.body;
 
     if (!message) {
       return res.status(400).json({ error: 'Message is required' });
@@ -146,15 +156,51 @@ router.post('/chat', async (req: Request, res: Response) => {
       res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
 
-    sendEvent('progress', { message: '🔍 **Analyzing request...**' });
+    sendEvent('progress', { message: '🤖 **AREntity AI analyzing...**' });
 
-    // Extract folder paths from message
+    // Detect greetings - use LLM for dynamic response
+    const greetingPatterns = /^(hi|hello|hey)$/i;
+    const isGreeting = greetingPatterns.test(message.trim());
+
+    if (isGreeting) {
+      const projectPath = process.env.PROJECT_PATH || './';
+      const projectName = projectPath.split('/').filter(Boolean).pop() || 'your project';
+      
+      const llmProvider = getLLMProvider();
+      const greetingPrompt = `You are AREntity AI, a helpful code assistant. The user said "${message}" while working on the "${projectName}" project.
+
+Respond with a friendly greeting that:
+1. Greets them warmly
+2. Mentions you can help with their ${projectName} project
+3. Lists 4-5 specific things you can help with (like: setup, features, debugging, understanding code, customization)
+4. Invites them to ask questions
+
+Keep it concise and friendly. Use emojis sparingly.`;
+      
+      const response = await llmProvider.generateResponse(greetingPrompt);
+      sendEvent('complete', { response, followUpSuggestions: [] });
+      res.end();
+      return;
+    }
+
+    // Extract folder paths from message and attachments
     const folderMatches = message.match(/\/[^\s]+/g) || [];
-    const allMentions = [...(mentions || []), ...folderMatches];
+    const folderAttachments = (attachments || []).filter((a: any) => a.type === 'folder').map((a: any) => a.path);
+    const allMentions = [...(mentions || []), ...folderMatches, ...folderAttachments];
+
+    // Check if user is requesting to analyze a new folder/workspace
+    if (allMentions.length > 0) {
+      sendEvent('permission', { 
+        type: 'folder',
+        paths: allMentions,
+        message: `AREntity AI wants to access the following folders to analyze your code:`
+      });
+      // Wait for frontend approval before proceeding
+    }
 
     // Load mentioned folders
     if (allMentions.length > 0) {
-      sendEvent('progress', { message: `📂 **Loading mentioned folders:** ${allMentions.length} path(s)` });
+      sendEvent('progress', { message: `📂 **AREntity loading folders:** ${allMentions.length} path(s)` });
       for (const mention of allMentions) {
         if (mention.startsWith('/')) {
           try {
@@ -169,18 +215,18 @@ router.post('/chat', async (req: Request, res: Response) => {
     }
 
     if (projectChunks.length === 0) {
-      sendEvent('progress', { message: '📂 **Loading project files...**' });
+      sendEvent('progress', { message: '📂 **AREntity scanning codebase...**' });
       const projectPath = process.env.PROJECT_PATH || './';
       projectChunks = projectLoader.loadProject(projectPath);
     }
 
-    sendEvent('progress', { message: `✅ **Loaded ${projectChunks.length} code files**` });
+    sendEvent('progress', { message: `✅ **AREntity indexed ${projectChunks.length} files**` });
 
-    sendEvent('progress', { message: '🔎 **Retrieving relevant context...**' });
-    const relevantChunks = ragService.retrieveRelevantChunks(projectChunks, message, 15);
+    sendEvent('progress', { message: '🔎 **AREntity retrieving context...**' });
+    const relevantChunks = ragService.retrieveRelevantChunks(projectChunks, message, 8);
     let context = ragService.formatContext(relevantChunks);
 
-    sendEvent('progress', { message: `📝 **Analyzed ${relevantChunks.length} relevant files:**` });
+    sendEvent('progress', { message: `📝 **AREntity analyzed ${relevantChunks.length} files:**` });
     const topFiles = relevantChunks.slice(0, 5).map(c => `  • ${c.filePath}`).join('\n');
     sendEvent('progress', { message: topFiles });
 
@@ -189,7 +235,7 @@ router.post('/chat', async (req: Request, res: Response) => {
       const { userContexts } = await import('./upload');
       const userContext = userContexts.get(username);
       if (userContext?.userStory) {
-        sendEvent('progress', { message: '📄 **Including user story context**' });
+        sendEvent('progress', { message: '📄 **AREntity loading user story**' });
         context = `USER STORY DOCUMENT:\n${userContext.userStory.content}\n\n` + context;
       }
       if (userContext) {
@@ -201,10 +247,40 @@ router.post('/chat', async (req: Request, res: Response) => {
         }
       }
     }
+    
+    // Add attachments context
+    if (attachments && attachments.length > 0) {
+      const fileAttachments = attachments.filter((a: any) => a.type === 'file' || a.type === 'image');
+      if (fileAttachments.length > 0) {
+        context += `\n\nATTACHED FILES:\n${fileAttachments.map((a: any) => a.name).join('\n')}`;
+      }
+    }
 
     const roleContext = role ? `\n\nUSER ROLE: ${role}\nProvide output specifically tailored for ${role} role.` : '';
 
-    const systemPrompt = role === 'Developer' ? DEVELOPER_SYSTEM_PROMPT : SYSTEM_PROMPT;
+    // SECURITY: Sanitize context before sending to LLM
+    sendEvent('progress', { message: '🔒 **Sanitizing sensitive data...**' });
+    const securityResult = SecurityService.sanitizeContext(context);
+    context = securityResult.sanitized;
+    
+    // Log security warnings
+    if (securityResult.warnings.length > 0) {
+      SecurityService.logSecurityEvent('Data Sanitization', {
+        username,
+        warnings: securityResult.warnings,
+        timestamp: new Date().toISOString()
+      });
+      securityResult.warnings.forEach(warning => {
+        sendEvent('progress', { message: warning });
+      });
+    }
+
+    // Select optimized prompt based on role
+    let systemPrompt = DEVELOPER_PROMPT;
+    if (role === 'QA') systemPrompt = QA_PROMPT;
+    else if (role === 'Manager') systemPrompt = MANAGER_PROMPT;
+    else if (role === 'Business') systemPrompt = BUSINESS_PROMPT;
+
     const finalPrompt = `${systemPrompt}${roleContext}
 
 PROJECT CONTEXT:
@@ -213,35 +289,40 @@ ${context}
 USER QUESTION:
 ${message}`;
 
-    sendEvent('progress', { message: '🤖 **Generating AI response...**' });
+    sendEvent('progress', { message: '⚡ **AREntity generating response...**' });
 
     const llmProvider = getLLMProvider();
     const response = await llmProvider.generateResponse(finalPrompt);
     
-    sendEvent('progress', { message: '✅ **Analysis complete**' });
+    sendEvent('progress', { message: '✅ **AREntity analysis complete**' });
     
-    // Only send suggestions if actual analysis was done (not just greetings)
-    const hasAnalysis = projectChunks.length > 0 && relevantChunks.length > 0;
-    const followUpSuggestions = hasAnalysis && role === 'Developer' ? [
-      'Show security vulnerabilities',
-      'Analyze SBOM dependencies',
-      'Generate code comparison'
-    ] : hasAnalysis && role === 'QA' ? [
-      'Generate XML test cases',
-      'Show regression scenarios'
-    ] : hasAnalysis && role === 'Manager' ? [
-      'Show man-hours breakdown',
-      'Generate risk assessment'
-    ] : hasAnalysis && role === 'Business' ? [
-      'Refine acceptance criteria',
-      'Show business impact'
-    ] : [];
-    
-    sendEvent('complete', { response, followUpSuggestions });
+    sendEvent('complete', { response, followUpSuggestions: [] });
     res.end();
   } catch (error: any) {
     console.error('Chat error:', error);
-    res.write(`event: error\ndata: ${JSON.stringify({ message: error.message })}\n\n`);
+    
+    let errorMessage = 'An unexpected error occurred. Please try again.';
+    
+    // Handle specific error types
+    if (error.message?.includes('GROQ_API_KEY')) {
+      errorMessage = '⚠️ Groq API key not configured. Please check your .env file.';
+    } else if (error.message?.includes('OPENROUTER_API_KEY')) {
+      errorMessage = '⚠️ OpenRouter API key not configured. Please check your .env file.';
+    } else if (error.message?.includes('Request too large')) {
+      errorMessage = '⚠️ Request too large. Try asking a more specific question or reduce context size.';
+    } else if (error.message?.includes('rate limit') || error.message?.includes('quota')) {
+      errorMessage = '⚠️ API rate limit reached. Please wait a moment and try again.';
+    } else if (error.message?.includes('timeout') || error.code === 'ETIMEDOUT') {
+      errorMessage = '⚠️ Request timed out. Please try again.';
+    } else if (error.message?.includes('ECONNREFUSED') || error.message?.includes('connect')) {
+      errorMessage = '⚠️ Cannot connect to LLM service. Please check your configuration.';
+    } else if (error.message?.includes('Invalid API key') || error.message?.includes('Unauthorized')) {
+      errorMessage = '⚠️ Invalid API key. Please check your credentials.';
+    } else if (error.message) {
+      errorMessage = `⚠️ ${error.message}`;
+    }
+    
+    res.write(`event: error\ndata: ${JSON.stringify({ message: errorMessage })}\n\n`);
     res.end();
   }
 });

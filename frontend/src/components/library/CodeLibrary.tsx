@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Code, Copy, Check } from 'lucide-react';
+import { useTheme } from '@/contexts/ThemeContext';
 
 export default function CodeLibrary() {
+  const { theme } = useTheme();
   const [templates, setTemplates] = useState<any[]>([]);
   const [copied, setCopied] = useState('');
 
@@ -20,17 +22,25 @@ export default function CodeLibrary() {
 
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-white">Code Library</h3>
+      <h3 className={`text-sm font-semibold ${
+        theme === 'dark' ? 'text-white' : 'text-gray-900'
+      }`}>Code Library</h3>
       <div className="space-y-2 max-h-64 overflow-y-auto">
         {templates.map(t => (
-          <div key={t.id} className="bg-[#0f1419] rounded p-2 border border-[#2d3748]">
+          <div key={t.id} className={`rounded p-2 border ${
+            theme === 'dark' ? 'bg-[#0f1419] border-[#2d3748]' : 'bg-gray-50 border-gray-200'
+          }`}>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-medium text-white">{t.name}</span>
+              <span className={`text-xs font-medium ${
+                theme === 'dark' ? 'text-white' : 'text-gray-900'
+              }`}>{t.name}</span>
               <button onClick={() => handleCopy(t.id, t.code)} className="p-1">
-                {copied === t.id ? <Check size={12} className="text-green-400" /> : <Copy size={12} className="text-gray-400" />}
+                {copied === t.id ? <Check size={12} className="text-green-400" /> : <Copy size={12} className={theme === 'dark' ? 'text-gray-400' : 'text-gray-600'} />}
               </button>
             </div>
-            <div className="text-[10px] text-gray-500">{t.language} • {t.category}</div>
+            <div className={`text-[10px] ${
+              theme === 'dark' ? 'text-gray-500' : 'text-gray-600'
+            }`}>{t.language} • {t.category}</div>
           </div>
         ))}
       </div>

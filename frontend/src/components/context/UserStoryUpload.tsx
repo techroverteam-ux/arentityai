@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Upload, CheckCircle, XCircle, FileText } from 'lucide-react';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface UserStoryUploadProps {
   username: string;
 }
 
 export default function UserStoryUpload({ username }: UserStoryUploadProps) {
+  const { theme } = useTheme();
   const [uploading, setUploading] = useState(false);
   const [userStory, setUserStory] = useState<any>(null);
   const [error, setError] = useState('');
@@ -51,14 +53,20 @@ export default function UserStoryUpload({ username }: UserStoryUploadProps) {
 
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-white">User Story Upload</h3>
+      <h3 className={`text-sm font-semibold ${
+        theme === 'dark' ? 'text-white' : 'text-gray-900'
+      }`}>User Story Upload</h3>
       
       <input
         type="text"
         value={organization}
         onChange={(e) => setOrganization(e.target.value)}
         placeholder="Organization (e.g., Anand Rathi)"
-        className="w-full bg-gray-800 text-white rounded-lg p-2 text-sm border border-gray-700"
+        className={`w-full rounded-lg p-2 text-sm border ${
+          theme === 'dark'
+            ? 'bg-gray-800 text-white border-gray-700 placeholder-gray-400'
+            : 'bg-white text-gray-900 border-gray-300 placeholder-gray-500'
+        }`}
       />
 
       <div className="relative">

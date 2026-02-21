@@ -68,25 +68,25 @@ export default function ChatSidebar({
         {sessions.map((session) => (
           <div
             key={session.id}
-            className={`group relative mb-1 rounded ${
+            className={`group relative mb-1 rounded-lg transition-all ${
               session.id === currentSessionId 
-                ? theme === 'dark' ? 'bg-[#2d3748]' : 'bg-gray-200'
-                : theme === 'dark' ? 'hover:bg-[#2d3748]' : 'hover:bg-gray-100'
+                ? theme === 'dark' ? 'bg-gray-700' : 'bg-gray-200'
+                : theme === 'dark' ? 'hover:bg-gray-800' : 'hover:bg-gray-100'
             }`}
           >
             <button
               onClick={() => onSessionSelect(session.id)}
-              className="w-full text-left p-2 text-sm"
+              className="w-full text-left p-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
-                  <div className={`truncate text-xs ${
+                  <div className={`truncate text-sm font-medium ${
                     session.id === currentSessionId 
                       ? theme === 'dark' ? 'text-white' : 'text-gray-900'
-                      : theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
+                      : theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
                   }`}>{session.title}</div>
-                  <div className={`text-[10px] mt-0.5 ${
-                    theme === 'dark' ? 'text-gray-500' : 'text-gray-400'
+                  <div className={`text-xs mt-1 ${
+                    theme === 'dark' ? 'text-gray-500' : 'text-gray-500'
                   }`}>
                     {new Date(session.timestamp).toLocaleString('en-US', { 
                       month: 'short', 
@@ -101,9 +101,9 @@ export default function ChatSidebar({
                     e.stopPropagation();
                     setDeleteModal({ isOpen: true, sessionId: session.id, title: session.title });
                   }}
-                  className="opacity-0 group-hover:opacity-100 p-1 hover:bg-red-600/20 rounded"
+                  className="opacity-0 group-hover:opacity-100 p-1.5 hover:bg-red-500/20 rounded transition-all"
                 >
-                  <Trash2 size={12} className="text-red-400" />
+                  <Trash2 size={16} className="text-red-400 hover:text-red-300" />
                 </button>
               </div>
             </button>

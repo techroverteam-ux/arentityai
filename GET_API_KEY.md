@@ -1,73 +1,77 @@
-# Getting OpenRouter API Key
+# 🚀 Get Your FREE Groq API Key (2 Minutes)
 
 ## Step 1: Sign Up
-
-1. Go to https://openrouter.ai
-2. Click "Sign In" or "Get Started"
-3. Sign up with Google, GitHub, or Email
+1. Go to: **https://console.groq.com**
+2. Click "Sign Up" or "Get Started"
+3. Sign up with Google/GitHub (fastest) or email
 
 ## Step 2: Get API Key
+1. After login, go to: **https://console.groq.com/keys**
+2. Click "Create API Key"
+3. Give it a name (e.g., "AREntity")
+4. Click "Submit"
+5. **COPY the key** (starts with `gsk_...`)
 
-1. After login, go to https://openrouter.ai/keys
-2. Click "Create Key"
-3. Give it a name (e.g., "AREntity AI")
-4. Copy the API key (starts with `sk-or-v1-`)
+## Step 3: Update Your .env File
 
-## Step 3: Add to .env
+Open `.env` file in AREntity folder and replace with:
 
-```bash
-cd AREntity
-nano .env
-```
-
-Update the line:
 ```env
-OPENROUTER_API_KEY=sk-or-v1-your-actual-key-here
+LLM_PROVIDER=groq
+GROQ_API_KEY=gsk_paste_your_key_here
+GROQ_MODEL=llama-3.1-8b-instant
+PROJECT_PATH=../
+PORT=3001
 ```
-
-Save and exit (Ctrl+X, Y, Enter)
 
 ## Step 4: Restart Backend
 
 ```bash
-./stop.sh
-./start.sh
+cd backend
+npm run dev
 ```
 
-## Free Tier
+## ✅ Done!
 
-OpenRouter offers free tier with:
-- Model: deepseek/deepseek-coder
-- No credit card required
-- Rate limits apply
+Your AREntity will now use Groq (super fast & free):
+- ⚡ 500+ tokens/second
+- 🆓 14,400 requests/day FREE
+- 💻 Zero MacBook load
 
-## Alternative: Use Ollama (100% Free)
+---
 
-If you prefer local LLM:
+## Troubleshooting
 
+**Can't access console.groq.com?**
+- Try incognito mode
+- Use VPN if blocked in your region
+
+**API key not working?**
 ```bash
-# Install Ollama
-# Visit https://ollama.ai
-
-# Pull model
-ollama pull deepseek-coder
-
-# Update .env
-LLM_PROVIDER=ollama
-OLLAMA_URL=http://localhost:11434
-OLLAMA_MODEL=deepseek-coder
-
-# Restart
-./start.sh
+# Test your key:
+curl https://api.groq.com/openai/v1/models \
+  -H "Authorization: Bearer gsk_your_key_here"
 ```
 
-## Verify Setup
+**Still slow?**
+- Make sure you saved `.env` file
+- Restart backend: `cd backend && npm run dev`
+- Check status: `./check-status.sh`
 
-```bash
-curl http://localhost:3001/health
+---
+
+## Alternative: OpenRouter (Also Fast & Free)
+
+If Groq doesn't work, use OpenRouter:
+
+1. Go to: **https://openrouter.ai/keys**
+2. Sign up and get API key
+3. Update `.env`:
+```env
+LLM_PROVIDER=openrouter
+OPENROUTER_API_KEY=sk-or-v1-your_key_here
 ```
 
-Should return:
-```json
-{"status":"ok","provider":"openrouter"}
-```
+---
+
+Need help? Check `FAST_LLM_SETUP.md` for more details.

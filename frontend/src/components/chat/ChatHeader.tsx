@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, FolderOpen, Download, Settings, Trash2, Sun, Moon } from 'lucide-react';
+import { Search, FolderOpen, Download, Settings, Trash2, Sun, Moon, Shield } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 
 interface ChatHeaderProps {
@@ -9,6 +9,7 @@ interface ChatHeaderProps {
   onOpenSearch: () => void;
   onExport: () => void;
   onClearChat: () => void;
+  onOpenSecurity?: () => void;
 }
 
 export default function ChatHeader({
@@ -17,7 +18,8 @@ export default function ChatHeader({
   onOpenContext,
   onOpenSearch,
   onExport,
-  onClearChat
+  onClearChat,
+  onOpenSecurity
 }: ChatHeaderProps) {
   const { theme, toggleTheme } = useTheme();
   
@@ -29,6 +31,11 @@ export default function ChatHeader({
         theme === 'dark' ? 'text-white' : 'text-gray-900'
       }`}>{title}</h1>
       <div className="flex items-center gap-0.5 md:gap-1">
+        <button onClick={onOpenSecurity} className={`p-1.5 rounded ${
+          theme === 'dark' ? 'text-green-400 hover:text-green-300 hover:bg-[#2d3748]' : 'text-green-600 hover:text-green-700 hover:bg-gray-100'
+        }`} title="Security">
+          <Shield size={18} />
+        </button>
         <button onClick={toggleTheme} className={`p-1.5 rounded ${
           theme === 'dark' ? 'text-gray-400 hover:text-white hover:bg-[#2d3748]' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
         }`} title="Toggle Theme">
