@@ -47,17 +47,15 @@ export default function Home() {
     }
   };
 
-  if (showLogin && !user) {
-    return <Login onLogin={handleLogin} />;
-  }
-
-  if (showChat && user) {
-    return <ChatInterface user={user} />;
-  }
-
   return (
     <ThemeProvider>
-      <LandingPage onEnterChat={handleEnterChat} />
+      {showLogin && !user ? (
+        <Login onLogin={handleLogin} />
+      ) : showChat && user ? (
+        <ChatInterface user={user} />
+      ) : (
+        <LandingPage onEnterChat={handleEnterChat} />
+      )}
     </ThemeProvider>
   );
 }

@@ -5,6 +5,7 @@ import DeveloperOutput from '../output/DeveloperOutput';
 import QAOutput from '../output/QAOutput';
 import ManagerOutput from '../output/ManagerOutput';
 import BusinessOutput from '../output/BusinessOutput';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface MessageBubbleProps {
   message: {
@@ -23,9 +24,33 @@ interface MessageBubbleProps {
 }
 
 export default function MessageBubble({ message, userRole, onRegenerate, onFeedback }: MessageBubbleProps) {
+  const { theme } = useTheme();
   const isUser = message.role === 'user';
   
   const renderContent = () => {
+    // Show follow-up suggestions
+    if (message.metadata?.followUpSuggestions) {
+      return (
+        <div className="space-y-2">
+          <div className="text-xs text-gray-400 font-medium mb-2">💡 What would you like to do next?</div>
+          <div className="flex flex-wrap gap-2">
+            {message.metadata.followUpSuggestions.map((suggestion: string, idx: number) => (
+              <button
+                key={idx}
+                onClick={() => {
+                  // TODO: Send suggestion as new message
+                  console.log('Selected:', suggestion);
+                }}
+                className="px-3 py-2 bg-[#1a1f29] hover:bg-[#2d3748] border border-[#2d3748] hover:border-blue-500 rounded-lg text-xs text-gray-300 hover:text-white transition-all"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
     if (message.metadata?.type && message.metadata?.data) {
       switch (message.metadata.type) {
         case 'developer':
@@ -92,9 +117,11 @@ export default function MessageBubble({ message, userRole, onRegenerate, onFeedb
   };
 
   return (
-    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-3`}>
-      <div className={`max-w-[75%] rounded-lg p-3 text-sm ${
-        isUser ? 'bg-[#0969da] text-white' : 'bg-[#1a1f29] text-gray-100 border border-[#2d3748]'
+    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-3 px-2 md:px-0`}>
+      <div className={`max-w-[85%] md:max-w-[75%] rounded-lg p-2.5 md:p-3 text-xs md:text-sm ${
+        isUser 
+          ? 'bg-[#0969da] text-white' 
+          : theme === 'dark' ? 'bg-[#1a1f29] text-gray-100 border border-[#2d3748]' : 'bg-white text-gray-900 border border-gray-200'
       }`}>
         {renderContent()}
         {!isUser && (
