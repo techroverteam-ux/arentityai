@@ -5,276 +5,356 @@ import { useEffect, useState } from 'react';
 
 export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }) {
   const { theme, toggleTheme } = useTheme();
-  const [isVisible, setIsVisible] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    setIsVisible(true);
+    const handleScroll = () => setScrolled(window.scrollY > 50);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   return (
-    <div className={theme === 'dark' ? 'min-h-screen bg-gradient-to-br from-[#0a0e27] via-[#1a1f3a] to-[#0a0e27] overflow-x-hidden' : 'min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 overflow-x-hidden'}>
-      <div className="fixed top-4 right-4 z-50">
-        <button onClick={toggleTheme} className={theme === 'dark' ? 'p-3 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white text-2xl shadow-2xl transform hover:scale-110 transition-all' : 'p-3 rounded-full bg-white hover:bg-gray-50 text-gray-800 text-2xl shadow-2xl transform hover:scale-110 transition-all'}>
-          {theme === 'dark' ? '☀️' : '🌙'}
-        </button>
-      </div>
-
-      {/* Hero Section */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 opacity-20">
-          <div className={theme === 'dark' ? 'absolute top-20 left-20 w-72 h-72 bg-purple-500 rounded-full blur-3xl animate-float' : 'absolute top-20 left-20 w-72 h-72 bg-blue-400 rounded-full blur-3xl animate-float'}></div>
-          <div className={theme === 'dark' ? 'absolute bottom-20 right-20 w-96 h-96 bg-blue-500 rounded-full blur-3xl animate-float delay-500' : 'absolute bottom-20 right-20 w-96 h-96 bg-indigo-400 rounded-full blur-3xl animate-float delay-500'}></div>
-        </div>
-
-        <div className="container mx-auto px-6 py-20 relative z-10">
-          <div className={`text-center ${isVisible ? 'animate-fadeInUp' : 'opacity-0'}`}>
-            <div className="flex justify-center mb-8 animate-scaleIn">
-              <img src={theme === 'dark' ? '/logo.jpeg' : '/logo-light.png'} alt="AREntity Logo" className="h-32 w-auto rounded-2xl shadow-2xl transform hover:scale-110 transition-all" />
-            </div>
-            
-            <div className="inline-block mb-6 animate-scaleIn delay-200">
-              <div className={theme === 'dark' ? 'text-8xl font-black bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 bg-clip-text text-transparent' : 'text-8xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent'}>
-                AREntity AI
-              </div>
-            </div>
-            
-            <h1 className={`text-5xl md:text-6xl font-bold mb-6 ${isVisible ? 'animate-fadeInUp delay-200' : 'opacity-0'} ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-              🚀 AI-Powered SDLC Governance
-            </h1>
-            
-            <p className={`text-3xl md:text-4xl font-semibold mb-4 ${isVisible ? 'animate-fadeInUp delay-300' : 'opacity-0'} ${theme === 'dark' ? 'bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent' : 'bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent'}`}>
-              Impact Intelligence Platform
-            </p>
-            
-            <p className={`text-xl md:text-2xl max-w-4xl mx-auto mb-12 ${isVisible ? 'animate-fadeInUp delay-400' : 'opacity-0'} ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
-              Transform Development Oversight with Structured Role-Based Intelligence
-            </p>
-
-            <button 
-              onClick={onEnterChat}
-              className={`${isVisible ? 'animate-scaleIn delay-500' : 'opacity-0'} group relative px-12 py-6 text-2xl font-bold text-white rounded-2xl overflow-hidden transform hover:scale-105 transition-all duration-300 shadow-2xl ${theme === 'dark' ? 'bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700' : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'}`}
-            >
-              <span className="relative z-10 flex items-center gap-3">
-                Launch Platform
-                <span className="group-hover:translate-x-2 transition-transform">→</span>
-              </span>
-              <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-20 transition-opacity"></div>
+    <div className={theme === 'dark' ? 'bg-[#0F172A]' : 'bg-white'}>
+      {/* Sticky Navigation */}
+      <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? (theme === 'dark' ? 'bg-[#0F172A]/95 backdrop-blur-lg shadow-xl' : 'bg-white/95 backdrop-blur-lg shadow-xl') : ''}`}>
+        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src={theme === 'dark' ? '/logo.jpeg' : '/logo-light.png'} alt="AREntity" className="h-10 w-auto rounded-lg" />
+            <span className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>AREntity AI</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <button onClick={toggleTheme} className={`p-2 rounded-lg ${theme === 'dark' ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}>
+              {theme === 'dark' ? '☀️' : '🌙'}
+            </button>
+            <button onClick={onEnterChat} className="px-6 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all">
+              Request Demo
             </button>
           </div>
         </div>
-      </div>
+      </nav>
 
-      {/* Core Features Grid */}
-      <div className="container mx-auto px-6 py-20">
-        <h2 className={`text-5xl font-bold text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-          Platform Capabilities
-        </h2>
-        
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {[
-            { icon: '🎯', title: 'Central Parent Entity Control', desc: 'Governing layer enabling visibility across Business, Managers, QA/QC, Developers & SBOM tracking', delay: '100' },
-            { icon: '💼', title: 'Business Layer', desc: 'Define scope, track requirements, monitor risk categorization with version history & approvals', delay: '200' },
-            { icon: '📊', title: 'Manager Oversight', desc: 'Intelligent visibility into impacted areas, graphical changes, risk categorization & cost estimation', delay: '300' },
-            { icon: '✅', title: 'QA/QC Validation', desc: 'Track impacted test cases, identify dependencies, validate areas & monitor compliance grading', delay: '400' },
-            { icon: '⚡', title: 'Developer Intelligence', desc: 'View impacted modules, analyze code areas, understand risk & track compliance scoring', delay: '500' },
-            { icon: '🔐', title: 'SBOM Integration', desc: 'Weekly tracking, dependency graphs, third-party visibility, security risks & compliance', delay: '600' }
-          ].map((feature, idx) => (
-            <div
-              key={idx}
-              className={`${isVisible ? `animate-fadeInUp delay-${feature.delay}` : 'opacity-0'} group ${theme === 'dark' ? 'bg-gradient-to-br from-gray-800 to-gray-900 border-2 border-purple-500/30 hover:border-purple-500' : 'bg-white border-2 border-blue-200 hover:border-blue-500'} rounded-2xl p-8 transform hover:scale-105 hover:-translate-y-2 transition-all duration-300 shadow-xl hover:shadow-2xl`}
-            >
-              <div className="text-6xl mb-4 transform group-hover:scale-110 group-hover:rotate-12 transition-all">{feature.icon}</div>
-              <h3 className={`text-2xl font-bold mb-3 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{feature.title}</h3>
-              <p className={theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}>{feature.desc}</p>
+      {/* Hero Section */}
+      <section className="pt-32 pb-20 relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 via-transparent to-indigo-600/10"></div>
+        <div className="container mx-auto px-6 relative z-10">
+          <div className="max-w-4xl mx-auto text-center mb-16">
+            <h1 className={`text-6xl md:text-7xl font-black mb-6 leading-tight ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+              AI-Powered SDLC Governance & Impact Intelligence Platform
+            </h1>
+            <p className={`text-2xl md:text-3xl font-semibold mb-6 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`}>
+              Transform Development Oversight with Structured Role-Based Intelligence
+            </p>
+            <p className={`text-xl mb-10 leading-relaxed ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>
+              Our platform enables organizations to manage end-to-end software development governance across all roles — from Business to Developers — while ensuring traceability, impact visibility, compliance, and SBOM integration.
+            </p>
+            <div className="flex flex-wrap gap-4 justify-center">
+              <button onClick={onEnterChat} className="px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-lg font-bold rounded-lg hover:from-blue-700 hover:to-indigo-700 transform hover:scale-105 transition-all shadow-xl">
+                Request Demo
+              </button>
+              <button onClick={onEnterChat} className={`px-8 py-4 text-lg font-bold rounded-lg border-2 transition-all ${theme === 'dark' ? 'border-blue-500 text-blue-400 hover:bg-blue-500/10' : 'border-blue-600 text-blue-600 hover:bg-blue-50'}`}>
+                View Platform Overview
+              </button>
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      {/* Requirements Management */}
-      <div className={`py-20 ${theme === 'dark' ? 'bg-gradient-to-r from-purple-900/20 to-blue-900/20' : 'bg-gradient-to-r from-blue-50 to-indigo-50'}`}>
+          {/* Dashboard Mockup */}
+          <div className={`max-w-6xl mx-auto rounded-2xl overflow-hidden shadow-2xl border ${theme === 'dark' ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-200'}`}>
+            <div className={`px-6 py-4 border-b flex items-center gap-2 ${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-gray-50 border-gray-200'}`}>
+              <div className="flex gap-2">
+                <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+                <div className="w-3 h-3 rounded-full bg-green-500"></div>
+              </div>
+              <span className={`ml-4 text-sm font-mono ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Impact Intelligence Dashboard</span>
+            </div>
+            <div className="p-8 grid grid-cols-3 gap-6">
+              <div className={`col-span-2 rounded-lg p-6 ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-50'}`}>
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className={`font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Impact Heatmap</h3>
+                  <span className="px-3 py-1 bg-red-500/20 text-red-500 rounded-full text-xs font-bold">HIGH RISK</span>
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {[...Array(16)].map((_, i) => (
+                    <div key={i} className={`h-12 rounded ${i % 5 === 0 ? 'bg-red-500/30' : i % 3 === 0 ? 'bg-yellow-500/30' : 'bg-green-500/30'}`}></div>
+                  ))}
+                </div>
+              </div>
+              <div className={`rounded-lg p-6 ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-50'}`}>
+                <h3 className={`font-bold mb-4 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Risk Grading</h3>
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className={theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}>Grade A</span>
+                    <span className="px-2 py-1 bg-green-500 text-white rounded text-xs font-bold">12</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className={theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}>Grade B</span>
+                    <span className="px-2 py-1 bg-blue-500 text-white rounded text-xs font-bold">8</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className={theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}>Grade C</span>
+                    <span className="px-2 py-1 bg-yellow-500 text-white rounded text-xs font-bold">5</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className={theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}>Grade D</span>
+                    <span className="px-2 py-1 bg-red-500 text-white rounded text-xs font-bold">3</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Central Governance */}
+      <section className={`py-20 ${theme === 'dark' ? 'bg-gradient-to-br from-gray-900 to-gray-800' : 'bg-gradient-to-br from-gray-50 to-white'}`}>
         <div className="container mx-auto px-6">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div className={`${isVisible ? 'animate-slideInLeft' : 'opacity-0'}`}>
-              <h2 className={`text-4xl font-bold mb-6 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-                ⚙ Functional Requirements
-              </h2>
-              <ul className={`space-y-4 text-lg ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
-                <li className="flex items-start gap-3">
-                  <span className="text-2xl">✓</span>
-                  <span>Capture structured functional requirements</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="text-2xl">✓</span>
-                  <span>Link changes with impacted modules</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="text-2xl">✓</span>
-                  <span>Track requirement-to-code mapping</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="text-2xl">✓</span>
-                  <span>Maintain audit-ready documentation</span>
-                </li>
+          <div className="text-center mb-16">
+            <h2 className={`text-5xl font-black mb-6 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+              🎯 Central Parent Entity Control
+            </h2>
+            <p className={`text-xl max-w-3xl mx-auto ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>
+              The Parent Entity acts as the governing layer, enabling visibility and control across:
+            </p>
+          </div>
+          <div className="grid md:grid-cols-5 gap-6 max-w-5xl mx-auto">
+            {['Business', 'Managers', 'QA/QC', 'Developers', 'SBOM'].map((role, idx) => (
+              <div key={idx} className={`text-center p-6 rounded-xl ${theme === 'dark' ? 'bg-gray-800 hover:bg-gray-750' : 'bg-white hover:bg-gray-50'} shadow-lg hover:shadow-xl transform hover:-translate-y-2 transition-all border ${theme === 'dark' ? 'border-gray-700' : 'border-gray-200'}`}>
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-bold">
+                  {role[0]}
+                </div>
+                <h3 className={`font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{role}</h3>
+              </div>
+            ))}
+          </div>
+          <p className={`text-center text-xl font-semibold mt-12 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`}>
+            Structured ownership. Accountability. Centralized monitoring.
+          </p>
+        </div>
+      </section>
+
+      {/* Role-Based Intelligence */}
+      <section className="py-20">
+        <div className="container mx-auto px-6">
+          <h2 className={`text-5xl font-black text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+            Role-Based Intelligence
+          </h2>
+          <div className="grid md:grid-cols-2 gap-8 max-w-6xl mx-auto">
+            {[
+              {
+                icon: '🏢',
+                title: 'Business Layer',
+                items: ['Define project scope', 'Initiate requirement updates', 'Track requirement lifecycle', 'Monitor risk categorization', 'Maintain version history & approvals'],
+                footer: 'All changes documented with grading and impact tagging.'
+              },
+              {
+                icon: '👨💼',
+                title: 'Manager Oversight',
+                items: ['Impacted development visibility', 'Graphical change representation', 'Risk-based module categorization', 'Cost estimation input', 'Feature-level tracking'],
+                footer: 'Informed decision-making before deployment.'
+              },
+              {
+                icon: '🧪',
+                title: 'QA / QC Validation',
+                items: ['Track impacted test cases', 'Identify dependent modules', 'Validate impacted areas', 'Compliance grading (A/B/C/D)'],
+                footer: 'Quality assurance aligned with governance.'
+              },
+              {
+                icon: '👨💻',
+                title: 'Developer Impact Intelligence',
+                items: ['Instant impacted module visibility', 'Code impact analysis', 'Risk category awareness', 'Compliance scoring', 'Structured Developer Mode'],
+                footer: 'Reduces rework and improves accuracy.'
+              }
+            ].map((role, idx) => (
+              <div key={idx} className={`group p-8 rounded-2xl ${theme === 'dark' ? 'bg-gray-900 border-2 border-gray-800 hover:border-blue-500' : 'bg-white border-2 border-gray-200 hover:border-blue-500'} shadow-xl hover:shadow-2xl transform hover:-translate-y-2 transition-all`}>
+                <div className="text-5xl mb-4 transform group-hover:scale-110 transition-transform">{role.icon}</div>
+                <h3 className={`text-2xl font-bold mb-4 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{role.title}</h3>
+                <ul className="space-y-2 mb-4">
+                  {role.items.map((item, i) => (
+                    <li key={i} className={`flex items-start gap-2 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>
+                      <span className="text-blue-500 mt-1">✓</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className={`text-sm italic ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`}>{role.footer}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SBOM Integration */}
+      <section className={`py-20 ${theme === 'dark' ? 'bg-gradient-to-br from-blue-900/20 to-indigo-900/20' : 'bg-gradient-to-br from-blue-50 to-indigo-50'}`}>
+        <div className="container mx-auto px-6">
+          <div className="max-w-5xl mx-auto">
+            <h2 className={`text-5xl font-black mb-6 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+              📦 Integrated SBOM Intelligence
+            </h2>
+            <div className="grid md:grid-cols-2 gap-8 items-center">
+              <div>
+                <ul className="space-y-4">
+                  {['Weekly SBOM tracking', 'Dependency graph monitoring', 'Third-party package visibility', 'Security risk identification', 'Regulatory compliance alignment'].map((item, i) => (
+                    <li key={i} className={`flex items-start gap-3 text-lg ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
+                      <span className="text-2xl text-green-500">✓</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className={`p-8 rounded-2xl ${theme === 'dark' ? 'bg-gray-900' : 'bg-white'} shadow-xl`}>
+                <h3 className={`font-bold mb-4 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Dependency Graph</h3>
+                <div className="space-y-3">
+                  {[...Array(5)].map((_, i) => (
+                    <div key={i} className="flex items-center gap-3">
+                      <div className={`w-3 h-3 rounded-full ${i === 2 ? 'bg-red-500' : 'bg-green-500'}`}></div>
+                      <div className={`flex-1 h-8 rounded ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-100'}`}></div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Requirements Governance */}
+      <section className="py-20">
+        <div className="container mx-auto px-6">
+          <h2 className={`text-5xl font-black text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+            Requirements Governance
+          </h2>
+          <div className="grid md:grid-cols-2 gap-8 max-w-6xl mx-auto">
+            <div className={`p-8 rounded-2xl ${theme === 'dark' ? 'bg-gray-900 border border-gray-800' : 'bg-white border border-gray-200'} shadow-xl`}>
+              <h3 className={`text-2xl font-bold mb-6 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+                ⚙️ Functional Requirements
+              </h3>
+              <ul className="space-y-3">
+                {['Structured capture', 'Requirement-to-code mapping', 'Direct module linking', 'Audit-ready documentation'].map((item, i) => (
+                  <li key={i} className={`flex items-start gap-2 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>
+                    <span className="text-blue-500">✓</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
               </ul>
             </div>
-
-            <div className={`${isVisible ? 'animate-slideInRight' : 'opacity-0'}`}>
-              <h2 className={`text-4xl font-bold mb-6 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-                🛡 Non-Functional Control
-              </h2>
-              <ul className={`space-y-4 text-lg ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
-                <li className="flex items-start gap-3">
-                  <span className="text-2xl">✓</span>
-                  <span>Security validation & performance monitoring</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="text-2xl">✓</span>
-                  <span>Scalability compliance checks</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="text-2xl">✓</span>
-                  <span>Code integrity verification</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="text-2xl">✓</span>
-                  <span>Policy enforcement automation</span>
-                </li>
+            <div className={`p-8 rounded-2xl ${theme === 'dark' ? 'bg-gray-900 border border-gray-800' : 'bg-white border border-gray-200'} shadow-xl`}>
+              <h3 className={`text-2xl font-bold mb-6 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+                🛡️ Non-Functional Control
+              </h3>
+              <ul className="space-y-3">
+                {['Security validation', 'Performance monitoring', 'Scalability compliance', 'Code integrity checks', 'Policy enforcement'].map((item, i) => (
+                  <li key={i} className={`flex items-start gap-2 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>
+                    <span className="text-blue-500">✓</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Outputs & Reporting */}
-      <div className="container mx-auto px-6 py-20">
-        <h2 className={`text-5xl font-bold text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-          📊 Intelligent Outputs
-        </h2>
-        
-        <div className="grid md:grid-cols-5 gap-6">
-          {['PDF', 'Excel', 'XML', 'Dashboards', 'Heatmaps'].map((format, idx) => (
-            <div
-              key={idx}
-              className={`${isVisible ? `animate-scaleIn delay-${idx * 100}` : 'opacity-0'} ${theme === 'dark' ? 'bg-gradient-to-br from-purple-600 to-blue-600' : 'bg-gradient-to-br from-blue-500 to-indigo-500'} rounded-xl p-6 text-center text-white font-bold text-xl transform hover:scale-110 transition-all shadow-lg hover:shadow-2xl cursor-pointer`}
-            >
-              {format}
-            </div>
-          ))}
+      {/* Outputs */}
+      <section className={`py-20 ${theme === 'dark' ? 'bg-gray-900' : 'bg-gray-50'}`}>
+        <div className="container mx-auto px-6">
+          <h2 className={`text-5xl font-black text-center mb-6 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+            📊 AI-Driven Reporting & Impact Visualization
+          </h2>
+          <p className={`text-center text-xl mb-12 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>Export formats:</p>
+          <div className="flex flex-wrap justify-center gap-6">
+            {['PDF', 'Excel', 'XML', 'Graphical Dashboards', 'Impact Heatmaps'].map((format, i) => (
+              <div key={i} className="px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg font-bold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all">
+                {format}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Key Benefits */}
-      <div className={`py-20 ${theme === 'dark' ? 'bg-gradient-to-r from-blue-900/20 to-purple-900/20' : 'bg-gradient-to-r from-indigo-50 to-purple-50'}`}>
+      <section className="py-20">
         <div className="container mx-auto px-6">
-          <h2 className={`text-5xl font-bold text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-            🔍 Key Benefits
+          <h2 className={`text-5xl font-black text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+            Key Benefits
           </h2>
-          
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
             {[
-              'Role-based workflow',
-              'End-to-end visibility',
-              'Risk grading',
+              'Role-based structured workflow',
+              'End-to-end impact visibility',
+              'Risk grading & categorization',
               'Centralized governance',
-              'Automated SBOM',
-              'Compliance-ready docs',
-              'Reduced risk',
-              'Impact intelligence'
-            ].map((benefit, idx) => (
-              <div
-                key={idx}
-                className={`${isVisible ? `animate-fadeInUp delay-${idx * 100}` : 'opacity-0'} ${theme === 'dark' ? 'bg-gray-800 border-l-4 border-purple-500' : 'bg-white border-l-4 border-blue-500'} rounded-lg p-6 shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all`}
-              >
-                <div className="flex items-center gap-3">
-                  <span className={`text-2xl ${theme === 'dark' ? 'text-green-400' : 'text-green-600'}`}>✔</span>
-                  <span className={`font-semibold text-lg ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{benefit}</span>
+              'Automated SBOM tracking',
+              'Compliance-ready documentation',
+              'Reduced development risk'
+            ].map((benefit, i) => (
+              <div key={i} className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-gray-900 border-l-4 border-green-500' : 'bg-white border-l-4 border-green-500'} shadow-lg`}>
+                <div className="flex items-start gap-3">
+                  <span className="text-2xl text-green-500">✔</span>
+                  <span className={`font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{benefit}</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Target Audience */}
-      <div className="container mx-auto px-6 py-20">
-        <h2 className={`text-5xl font-bold text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-          🎯 Who Is It For?
-        </h2>
-        
-        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-          {[
-            'Enterprises managing multiple teams',
-            'FinTech / InsurTech organizations',
-            'Regulated industries',
-            'CTOs & Engineering Heads'
-          ].map((audience, idx) => (
-            <div
-              key={idx}
-              className={`${isVisible ? `animate-slideInLeft delay-${idx * 100}` : 'opacity-0'} ${theme === 'dark' ? 'bg-gradient-to-r from-purple-600 to-blue-600' : 'bg-gradient-to-r from-blue-600 to-indigo-600'} rounded-2xl p-8 text-white text-center text-xl font-semibold shadow-2xl transform hover:scale-105 transition-all`}
-            >
-              {audience}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Why Choose */}
-      <div className={`py-20 ${theme === 'dark' ? 'bg-gradient-to-br from-purple-900/30 to-blue-900/30' : 'bg-gradient-to-br from-blue-100 to-indigo-100'}`}>
-        <div className="container mx-auto px-6 text-center">
-          <h2 className={`text-5xl font-bold mb-12 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-            💡 Why Choose This Platform?
+      <section className={`py-20 ${theme === 'dark' ? 'bg-gradient-to-br from-gray-900 to-gray-800' : 'bg-gradient-to-br from-gray-50 to-white'}`}>
+        <div className="container mx-auto px-6">
+          <h2 className={`text-5xl font-black text-center mb-16 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+            Who Is It For?
           </h2>
-          
-          <p className={`text-2xl mb-8 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
-            Modern software development requires:
-          </p>
-          
-          <div className="flex flex-wrap justify-center gap-6 mb-12">
-            {['Governance', 'Transparency', 'Risk Intelligence', 'Dependency Awareness', 'Continuous Compliance'].map((req, idx) => (
-              <div
-                key={idx}
-                className={`${isVisible ? `animate-scaleIn delay-${idx * 100}` : 'opacity-0'} ${theme === 'dark' ? 'bg-gray-800 text-purple-400' : 'bg-white text-blue-600'} px-8 py-4 rounded-full text-xl font-bold shadow-lg hover:shadow-2xl transform hover:scale-110 transition-all`}
-              >
-                {req}
+          <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            {[
+              'Enterprises managing multiple dev teams',
+              'FinTech / InsurTech organizations',
+              'Regulated industries',
+              'CTOs, Engineering Heads, Compliance Officers'
+            ].map((audience, i) => (
+              <div key={i} className="p-8 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl text-center text-xl font-semibold shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
+                {audience}
               </div>
             ))}
           </div>
-          
-          <p className={`text-3xl font-bold ${theme === 'dark' ? 'bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent' : 'bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent'}`}>
-            We bring all of that into one structured AI-driven system.
-          </p>
         </div>
-      </div>
+      </section>
 
-      {/* CTA Section */}
-      <div className="container mx-auto px-6 py-24 text-center">
-        <h2 className={`text-6xl font-bold mb-8 ${isVisible ? 'animate-fadeInUp' : 'opacity-0'} ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-          Ready to Transform Your SDLC?
-        </h2>
-        
-        <button 
-          onClick={onEnterChat}
-          className={`${isVisible ? 'animate-scaleIn delay-300' : 'opacity-0'} group relative px-16 py-8 text-3xl font-bold text-white rounded-2xl overflow-hidden transform hover:scale-110 transition-all duration-300 shadow-2xl ${theme === 'dark' ? 'bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 hover:from-purple-700 hover:via-pink-700 hover:to-blue-700' : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:via-indigo-700 hover:to-purple-700'}`}
-        >
-          <span className="relative z-10 flex items-center gap-4">
-            Start Now
-            <span className="text-4xl group-hover:translate-x-3 transition-transform">🚀</span>
-          </span>
-          <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-20 transition-opacity"></div>
-        </button>
-        
-        <p className={`mt-8 text-xl ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
-          No credit card required • Enterprise-ready • AI-Powered
-        </p>
-      </div>
+      {/* Final CTA */}
+      <section className="py-24 bg-gradient-to-br from-[#1E3A8A] to-[#3B82F6] relative overflow-hidden">
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS1vcGFjaXR5PSIwLjEiIHN0cm9rZS13aWR0aD0iMSIvPjwvcGF0dGVybj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNncmlkKSIvPjwvc3ZnPg==')] opacity-20"></div>
+        <div className="container mx-auto px-6 text-center relative z-10">
+          <h2 className="text-6xl font-black text-white mb-6">
+            Bring Governance, Intelligence, and Compliance Into One Platform
+          </h2>
+          <p className="text-2xl text-blue-100 mb-10 max-w-3xl mx-auto">
+            Modern software development demands transparency, risk intelligence, and dependency awareness.
+          </p>
+          <button onClick={onEnterChat} className="px-12 py-6 bg-white text-blue-600 text-2xl font-bold rounded-lg hover:bg-gray-100 transform hover:scale-105 transition-all shadow-2xl">
+            Schedule Enterprise Demo
+          </button>
+        </div>
+      </section>
 
       {/* Footer */}
-      <div className={`border-t py-8 ${theme === 'dark' ? 'border-gray-800 bg-gray-900/50' : 'border-gray-200 bg-gray-50'}`}>
-        <div className={`container mx-auto px-6 text-center ${theme === 'dark' ? 'text-gray-500' : 'text-gray-600'}`}>
-          <p className="text-lg">Built with ❤️ for Enterprise Development | Version 1.0.0</p>
+      <footer className={`py-12 ${theme === 'dark' ? 'bg-gray-900 border-t border-gray-800' : 'bg-gray-50 border-t border-gray-200'}`}>
+        <div className="container mx-auto px-6">
+          <div className="flex flex-wrap justify-between items-center">
+            <div className="flex items-center gap-3 mb-4 md:mb-0">
+              <img src={theme === 'dark' ? '/logo.jpeg' : '/logo-light.png'} alt="AREntity" className="h-8 w-auto rounded" />
+              <span className={`font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>AREntity AI</span>
+            </div>
+            <div className="flex gap-6">
+              <a href="#" className={`hover:text-blue-500 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Privacy Policy</a>
+              <a href="#" className={`hover:text-blue-500 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Compliance</a>
+              <a href="#" className={`hover:text-blue-500 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Contact</a>
+              <a href="#" className={`hover:text-blue-500 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>LinkedIn</a>
+            </div>
+          </div>
+          <div className={`text-center mt-8 ${theme === 'dark' ? 'text-gray-500' : 'text-gray-600'}`}>
+            © 2026 AREntity AI. All rights reserved.
+          </div>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }
