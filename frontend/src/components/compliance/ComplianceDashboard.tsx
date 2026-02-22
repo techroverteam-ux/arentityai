@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, AlertTriangle, CheckCircle, TrendingUp, Download, Activity, Award, Target } from 'lucide-react';
+import { useTheme } from '@/contexts/ThemeContext';
 
 export default function ComplianceDashboard({ username }: { username: string }) {
+  const { theme } = useTheme();
   const [metrics, setMetrics] = useState<any>(null);
 
   useEffect(() => {
@@ -67,7 +69,7 @@ Powered by AREntity AI | Hackathon 4.0
     URL.revokeObjectURL(url);
   };
 
-  if (!metrics) return <div className="text-xs text-gray-400">Loading...</div>;
+  if (!metrics) return <div className={`text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Loading...</div>;
 
   const chartData = [
     { name: 'Compliance', value: metrics.score, color: '#10b981' },
@@ -82,7 +84,7 @@ Powered by AREntity AI | Hackathon 4.0
             <div className="absolute inset-0 bg-yellow-400 blur-md opacity-50 animate-pulse"></div>
             <Award size={20} className="text-yellow-400 relative z-10" />
           </div>
-          <h3 className="text-base font-bold text-white">AREntity Analytics</h3>
+          <h3 className={`text-base font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>AREntity Analytics</h3>
         </div>
         <button 
           onClick={downloadReport} 
@@ -199,7 +201,7 @@ Powered by AREntity AI | Hackathon 4.0
       <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-xl p-4 border border-slate-700 shadow-xl">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse"></div>
-          <span className="text-sm font-bold text-white">Impact Analysis</span>
+          <span className={`text-sm font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Impact Analysis</span>
         </div>
         
         {/* Radar Chart Simulation */}
@@ -250,7 +252,7 @@ Powered by AREntity AI | Hackathon 4.0
       <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-xl p-4 border border-slate-700 shadow-xl">
         <div className="flex items-center gap-2 mb-3">
           <Activity size={16} className="text-purple-400" />
-          <span className="text-sm font-bold text-white">Live Activity Stream</span>
+          <span className={`text-sm font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Live Activity Stream</span>
         </div>
         <div className="space-y-2 max-h-36 overflow-y-auto">
           {metrics.auditTrail?.slice(0, 5).map((entry: any, idx: number) => (

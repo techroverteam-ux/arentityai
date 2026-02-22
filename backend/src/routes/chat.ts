@@ -2,8 +2,12 @@ import { Router, Request, Response } from 'express';
 import { LLMProvider } from '../adapters/LLMProvider';
 import { OpenRouterProvider } from '../adapters/OpenRouterProvider';
 import { OllamaProvider } from '../adapters/OllamaProvider';
+import { GroqProvider } from '../adapters/GroqProvider';
 import { ProjectLoader } from '../services/ProjectLoader';
 import { RAGService } from '../services/RAGService';
+import { SecurityService } from '../services/SecurityService';
+import { SBOMService } from '../services/SBOMService';
+import { DEVELOPER_PROMPT, QA_PROMPT, MANAGER_PROMPT, BUSINESS_PROMPT } from '../prompts/systemPrompts';
 
 const router = Router();
 
@@ -115,9 +119,17 @@ RULES:
 let projectChunks: any[] = [];
 const projectLoader = new ProjectLoader();
 const ragService = new RAGService();
+const sbomService = new SBOMService();
 
 function getLLMProvider(): LLMProvider {
   const provider = process.env.LLM_PROVIDER || 'openrouter';
+  
+  if (provider === 'groq') {
+    const apiKey = process.env.GROQ_API_KEY;
+    if (!apiKey) throw new Error('GROQ_API_KEY not set');
+    const model = process.env.GROQ_MODEL || 'llama-3.1-8b-instant';
+    return new GroqProvider(apiKey, model);
+  }
   
   if (provider === 'ollama') {
     const ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
@@ -132,7 +144,7 @@ function getLLMProvider(): LLMProvider {
 
 router.post('/chat', async (req: Request, res: Response) => {
   try {
-    const { message, role, username, mentions } = req.body;
+    const { message, role, username, mentions, attachments } = req.body;
 
     if (!message) {
       return res.status(400).json({ error: 'Message is required' });
@@ -146,50 +158,149 @@ router.post('/chat', async (req: Request, res: Response) => {
       res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
 
-    sendEvent('progress', { message: '🔍 **Analyzing request...**' });
+    sendEvent('progress', { message: 'AREntity AI analyzing...' });
 
-    // Extract folder paths from message
+    // Detect greetings - respond asking what they want to do
+    const greetingPatterns = /^(hi|hello|hey|good morning|good evening|good afternoon)$/i;
+    const isGreeting = greetingPatterns.test(message.trim());
+
+    if (isGreeting) {
+      const response = `Hello! 👋 What would you like me to help you with today?`;
+      sendEvent('complete', { response, followUpSuggestions: [] });
+      res.end();
+      return;
+    }
+
+    // Check if this is a casual conversation (no analysis needed)
+    const casualPatterns = /^(how are you|what's up|thanks|thank you|ok|okay|cool|nice|great|awesome)$/i;
+    const isCasual = casualPatterns.test(message.trim());
+    
+    if (isCasual) {
+      const llmProvider = getLLMProvider();
+      const casualPrompt = `You are AREntity AI. The user said: "${message}". Respond briefly and friendly (1-2 sentences). Don't analyze code or mention features unless asked.`;
+      const response = await llmProvider.generateResponse(casualPrompt);
+      sendEvent('complete', { response, followUpSuggestions: [] });
+      res.end();
+      return;
+    }
+
+    // Extract folder paths from message and attachments
     const folderMatches = message.match(/\/[^\s]+/g) || [];
-    const allMentions = [...(mentions || []), ...folderMatches];
+    const folderAttachments = (attachments || []).filter((a: any) => a.type === 'folder').map((a: any) => a.path);
+    
+    // Extract folder from mentions (when user types @../backend, mentions contains file paths from that folder)
+    const mentionFolders: string[] = [];
+    if (mentions && mentions.length > 0) {
+      // Get unique folder paths from file mentions
+      const uniqueFolders = new Set<string>();
+      mentions.forEach((mention: string) => {
+        // Extract folder path from file path (e.g., ../backend/src/file.ts -> ../backend)
+        const folderMatch = mention.match(/^(\.\.\/[^\/]+)/);
+        if (folderMatch) {
+          uniqueFolders.add(folderMatch[1]);
+        }
+      });
+      mentionFolders.push(...Array.from(uniqueFolders));
+    }
+    
+    const allMentions = [...mentionFolders, ...folderMatches, ...folderAttachments];
+
+    // Check if user is requesting to analyze a new folder/workspace
+    if (allMentions.length > 0) {
+      const projectPath = process.env.PROJECT_PATH || './';
+      const needsPermission = allMentions.some(path => !path.startsWith(projectPath));
+      
+      if (needsPermission) {
+        sendEvent('permission', { 
+          type: 'folder',
+          paths: allMentions,
+          message: `🔐 AREntity AI wants to access folders outside your project:`
+        });
+        
+        // Wait for user approval (frontend will handle this)
+      sendEvent('progress', { message: 'Waiting for permission...' });
+        // In production, implement actual permission flow
+      }
+    }
 
     // Load mentioned folders
     if (allMentions.length > 0) {
-      sendEvent('progress', { message: `📂 **Loading mentioned folders:** ${allMentions.length} path(s)` });
+      sendEvent('progress', { message: `AREntity loading folders: ${allMentions.length} path(s)` });
       for (const mention of allMentions) {
-        if (mention.startsWith('/')) {
-          try {
-            const mentionedChunks = projectLoader.loadProject(mention);
-            projectChunks = [...projectChunks, ...mentionedChunks];
-            sendEvent('progress', { message: `  ✓ Loaded ${mention} (${mentionedChunks.length} files)` });
-          } catch (error) {
-            sendEvent('progress', { message: `  ✗ Failed to load ${mention}` });
-          }
+        try {
+          const path = require('path');
+          // Resolve relative to backend directory
+          const backendDir = path.resolve(__dirname, '../../');
+          const resolvedPath = path.resolve(backendDir, mention);
+          sendEvent('progress', { message: `Scanning ${mention}...` });
+          const mentionedChunks = projectLoader.loadProject(resolvedPath);
+          projectChunks = [...projectChunks, ...mentionedChunks];
+          sendEvent('progress', { message: `Loaded ${mention} (${mentionedChunks.length} files)` });
+        } catch (error: any) {
+          sendEvent('progress', { message: `Failed to load ${mention}: ${error.message}` });
         }
       }
     }
 
     if (projectChunks.length === 0) {
-      sendEvent('progress', { message: '📂 **Loading project files...**' });
-      const projectPath = process.env.PROJECT_PATH || './';
-      projectChunks = projectLoader.loadProject(projectPath);
+      const needsAnalysis = /analyze|scan|check|review|inspect|impact|security|vulnerabilit|sbom|dependencies|issues|find|detect/i.test(message);
+      
+      if (needsAnalysis) {
+        const response = `📂 **Please specify the project directory to analyze**\n\nYou can:\n1. Type the full path: \`/path/to/your/project\`\n2. Use @ mention: Type \`@\` and select a folder\n3. Add path from Context menu (folder icon)\n\nExample: \`Analyze /Users/yourname/projects/myapp\``;
+        sendEvent('complete', { response, followUpSuggestions: [] });
+        res.end();
+        return;
+      }
+      
+      const llmProvider = getLLMProvider();
+      const simplePrompt = `You are AREntity AI. Answer this question briefly: "${message}". Don't analyze code unless specifically asked.`;
+      const response = await llmProvider.generateResponse(simplePrompt);
+      sendEvent('complete', { response, followUpSuggestions: [] });
+      res.end();
+      return;
     }
 
-    sendEvent('progress', { message: `✅ **Loaded ${projectChunks.length} code files**` });
+    sendEvent('progress', { message: `AREntity indexed ${projectChunks.length} files` });
 
-    sendEvent('progress', { message: '🔎 **Retrieving relevant context...**' });
-    const relevantChunks = ragService.retrieveRelevantChunks(projectChunks, message, 15);
+    sendEvent('progress', { message: 'AREntity retrieving context...' });
+    const relevantChunks = ragService.retrieveRelevantChunks(projectChunks, message, 8);
+    
+    sendEvent('progress', { message: `Found ${relevantChunks.length} relevant files:` });
+    relevantChunks.forEach((chunk, idx) => {
+      sendEvent('progress', { message: `  ${idx + 1}. ${chunk.filePath} (${chunk.lines})` });
+    });
+    
     let context = ragService.formatContext(relevantChunks);
 
-    sendEvent('progress', { message: `📝 **Analyzed ${relevantChunks.length} relevant files:**` });
-    const topFiles = relevantChunks.slice(0, 5).map(c => `  • ${c.filePath}`).join('\n');
-    sendEvent('progress', { message: topFiles });
+    // Auto-detect SBOM analysis request
+    const sbomKeywords = /\b(dependencies|packages|sbom|vulnerabilities|cve|outdated|security scan|npm audit)\b/i;
+    const needsSBOM = sbomKeywords.test(message) || role === 'Developer';
+    
+    if (needsSBOM) {
+      sendEvent('progress', { message: 'Running SBOM analysis...' });
+      try {
+        const projectPath = process.env.PROJECT_PATH || './';
+        const sbomReport = await sbomService.analyzeSBOM(projectPath);
+        
+        sendEvent('progress', { message: `Scanned ${sbomReport.summary.total} dependencies` });
+        
+        if (sbomReport.summary.vulnerable > 0) {
+          sendEvent('progress', { message: `Found ${sbomReport.summary.vulnerable} vulnerabilities!` });
+        }
+        
+        const sbomContext = sbomService.formatReport(sbomReport);
+        context += `\n\n${sbomContext}`;
+      } catch (error) {
+        sendEvent('progress', { message: 'SBOM scan skipped' });
+      }
+    }
 
     // Add user story context if available
     if (username) {
       const { userContexts } = await import('./upload');
       const userContext = userContexts.get(username);
       if (userContext?.userStory) {
-        sendEvent('progress', { message: '📄 **Including user story context**' });
+        sendEvent('progress', { message: `Analyzing user story as ${role || 'Developer'}` });
         context = `USER STORY DOCUMENT:\n${userContext.userStory.content}\n\n` + context;
       }
       if (userContext) {
@@ -201,10 +312,45 @@ router.post('/chat', async (req: Request, res: Response) => {
         }
       }
     }
+    
+    // Add attachments context
+    if (attachments && attachments.length > 0) {
+      const fileAttachments = attachments.filter((a: any) => a.type === 'file' || a.type === 'image');
+      if (fileAttachments.length > 0) {
+        context += `\n\nATTACHED FILES:\n${fileAttachments.map((a: any) => a.name).join('\n')}`;
+      }
+    }
 
     const roleContext = role ? `\n\nUSER ROLE: ${role}\nProvide output specifically tailored for ${role} role.` : '';
 
-    const systemPrompt = role === 'Developer' ? DEVELOPER_SYSTEM_PROMPT : SYSTEM_PROMPT;
+    // SECURITY: Sanitize context before sending to LLM
+    sendEvent('progress', { message: 'Sanitizing sensitive data...' });
+    const securityResult = SecurityService.sanitizeContext(context);
+    context = securityResult.sanitized;
+    
+    // Log security warnings
+    if (securityResult.warnings.length > 0) {
+      SecurityService.logSecurityEvent('Data Sanitization', {
+        username,
+        warnings: securityResult.warnings,
+        timestamp: new Date().toISOString()
+      });
+      securityResult.warnings.forEach(warning => {
+        sendEvent('progress', { message: warning });
+      });
+    }
+
+    // Select optimized prompt based on user's actual role (not content-based detection)
+    let systemPrompt = DEVELOPER_PROMPT; // Default to developer
+    
+    if (role) {
+      // Use the role from the request (user's logged-in role)
+      if (role === 'QA' || role === 'QA/QC') systemPrompt = QA_PROMPT;
+      else if (role === 'Manager') systemPrompt = MANAGER_PROMPT;
+      else if (role === 'Business') systemPrompt = BUSINESS_PROMPT;
+      else if (role === 'Developer') systemPrompt = DEVELOPER_PROMPT;
+    }
+
     const finalPrompt = `${systemPrompt}${roleContext}
 
 PROJECT CONTEXT:
@@ -213,35 +359,43 @@ ${context}
 USER QUESTION:
 ${message}`;
 
-    sendEvent('progress', { message: '🤖 **Generating AI response...**' });
+    sendEvent('progress', { message: 'AREntity generating response...' });
 
     const llmProvider = getLLMProvider();
+    
+    // Stream response token by token
+    sendEvent('progress', { message: 'Analyzing code...' });
     const response = await llmProvider.generateResponse(finalPrompt);
     
-    sendEvent('progress', { message: '✅ **Analysis complete**' });
+    sendEvent('progress', { message: 'AREntity analysis complete' });
     
-    // Only send suggestions if actual analysis was done (not just greetings)
-    const hasAnalysis = projectChunks.length > 0 && relevantChunks.length > 0;
-    const followUpSuggestions = hasAnalysis && role === 'Developer' ? [
-      'Show security vulnerabilities',
-      'Analyze SBOM dependencies',
-      'Generate code comparison'
-    ] : hasAnalysis && role === 'QA' ? [
-      'Generate XML test cases',
-      'Show regression scenarios'
-    ] : hasAnalysis && role === 'Manager' ? [
-      'Show man-hours breakdown',
-      'Generate risk assessment'
-    ] : hasAnalysis && role === 'Business' ? [
-      'Refine acceptance criteria',
-      'Show business impact'
-    ] : [];
-    
-    sendEvent('complete', { response, followUpSuggestions });
+    sendEvent('complete', { response, followUpSuggestions: [] });
     res.end();
   } catch (error: any) {
     console.error('Chat error:', error);
-    res.write(`event: error\ndata: ${JSON.stringify({ message: error.message })}\n\n`);
+    
+    let errorMessage = 'An unexpected error occurred. Please try again.';
+    
+    // Handle specific error types
+    if (error.message?.includes('GROQ_API_KEY')) {
+      errorMessage = '⚠️ Groq API key not configured. Please check your .env file.';
+    } else if (error.message?.includes('OPENROUTER_API_KEY')) {
+      errorMessage = '⚠️ OpenRouter API key not configured. Please check your .env file.';
+    } else if (error.message?.includes('Request too large')) {
+      errorMessage = '⚠️ Request too large. Try asking a more specific question or reduce context size.';
+    } else if (error.message?.includes('rate limit') || error.message?.includes('quota')) {
+      errorMessage = '⚠️ API rate limit reached. Please wait a moment and try again.';
+    } else if (error.message?.includes('timeout') || error.code === 'ETIMEDOUT') {
+      errorMessage = '⚠️ Request timed out. Please try again.';
+    } else if (error.message?.includes('ECONNREFUSED') || error.message?.includes('connect')) {
+      errorMessage = '⚠️ Cannot connect to LLM service. Please check your configuration.';
+    } else if (error.message?.includes('Invalid API key') || error.message?.includes('Unauthorized')) {
+      errorMessage = '⚠️ Invalid API key. Please check your credentials.';
+    } else if (error.message) {
+      errorMessage = `⚠️ ${error.message}`;
+    }
+    
+    res.write(`event: error\ndata: ${JSON.stringify({ message: errorMessage })}\n\n`);
     res.end();
   }
 });

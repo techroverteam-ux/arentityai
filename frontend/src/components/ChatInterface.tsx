@@ -5,11 +5,17 @@ import ChatSidebar from './chat/ChatSidebar';
 import ChatHeader from './chat/ChatHeader';
 import ChatMessages from './chat/ChatMessages';
 import ChatInput from './chat/ChatInput';
+import AttachmentPanel from './chat/AttachmentPanel';
 import ContextPanel from './context/ContextPanel';
 import SettingsPanel from './settings/SettingsPanel';
+import SecuritySettings from './settings/SecuritySettings';
 import ChatSearch from './search/ChatSearch';
 import ApprovalModal from './chat/ApprovalModal';
 import ChatNameModal from './chat/ChatNameModal';
+import ClearChatModal from './chat/ClearChatModal';
+import ChatDashboard from './dashboard/ChatDashboard';
+import DemoMode from './demo/DemoMode';
+import { DEMO_DATA } from './demo/demoData';
 import { exportChat } from './export/ExportChat';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -40,9 +46,14 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState('');
   const [showSettings, setShowSettings] = useState(false);
+  const [showSecurity, setShowSecurity] = useState(false);
   const [showContext, setShowContext] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [showChatNameModal, setShowChatNameModal] = useState(false);
+  const [showClearModal, setShowClearModal] = useState(false);
+  const [showDashboard, setShowDashboard] = useState(false);
+  const [showDemoMode, setShowDemoMode] = useState(false);
+  const [currentAttachments, setCurrentAttachments] = useState<any[]>([]);
   const [pendingMessage, setPendingMessage] = useState<{ content: string; mentions: string[] } | null>(null);
   const [approvalModal, setApprovalModal] = useState<{
     isOpen: boolean;
@@ -111,15 +122,17 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
     }
   };
 
-  const handleSendMessage = async (content: string, mentions: string[]) => {
+  const handleSendMessage = async (content: string, mentions: string[], attachments: any[] = [], isDemo = false) => {
     if (isStreaming) {
       setIsStreaming(false);
       setStreamingContent('');
       await new Promise(resolve => setTimeout(resolve, 300));
     }
 
-    const displayContent = mentions.length > 0 
-      ? `${content}\n\n📁 Mentioned: ${mentions.join(', ')}`
+    setCurrentAttachments(attachments);
+
+    const displayContent = mentions.length > 0 || attachments.length > 0
+      ? `${content}${mentions.length > 0 ? `\n\n📁 Mentioned: ${mentions.join(', ')}` : ''}${attachments.length > 0 ? `\n\n📎 Attached: ${attachments.map((a: any) => a.name).join(', ')}` : ''}`
       : content;
 
     const userMessage: Message = {
@@ -134,6 +147,11 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
     setIsStreaming(true);
     setStreamingContent('🔍 Initializing analysis...');
 
+    if (isDemo) {
+      await handleDemoFlow(content, updatedMessages);
+      return;
+    }
+
     try {
       const res = await fetch('http://localhost:3001/api/chat', {
         method: 'POST',
@@ -142,7 +160,8 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
           message: content,
           username: user.username,
           role: user.role,
-          mentions
+          mentions,
+          attachments
         })
       });
 
@@ -151,6 +170,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      let currentMessages = [...updatedMessages];
 
       while (true) {
         const { done, value } = await reader.read();
@@ -171,7 +191,14 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
             const data = JSON.parse(dataMatch[1]);
 
             if (event === 'progress') {
-              setStreamingContent(data.message);
+              const progressMessage: Message = {
+                id: `progress-${Date.now()}-${Math.random()}`,
+                role: 'assistant',
+                content: data.message,
+                timestamp: Date.now()
+              };
+              currentMessages = [...currentMessages, progressMessage];
+              setMessages(currentMessages);
             } else if (event === 'complete') {
               const assistantMessage: Message = {
                 id: (Date.now() + 1).toString(),
@@ -180,7 +207,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
                 timestamp: Date.now(),
                 metadata: data.followUpSuggestions ? { followUpSuggestions: data.followUpSuggestions } : undefined
               };
-              const finalMessages = [...updatedMessages, assistantMessage];
+              const finalMessages = [...currentMessages, assistantMessage];
               setMessages(finalMessages);
               const updatedSessions = sessions.map(s =>
                 s.id === currentSessionId ? { ...s, messages: finalMessages, title: content.substring(0, 50) } : s
@@ -193,20 +220,116 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
           }
         }
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Chat error:', error);
+      
+      let errorContent = 'Sorry, something went wrong. Please try again.';
+      
+      // Handle specific error types
+      if (error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
+        errorContent = '⚠️ Unable to connect to backend. Please ensure the server is running on port 3001.';
+      } else if (error.message?.includes('timeout')) {
+        errorContent = '⚠️ Request timed out. The server took too long to respond. Please try again.';
+      } else if (error.message?.includes('API key')) {
+        errorContent = '⚠️ API configuration error. Please check your LLM provider settings.';
+      } else if (error.message?.includes('rate limit')) {
+        errorContent = '⚠️ Rate limit exceeded. Please wait a moment before trying again.';
+      } else if (error.message) {
+        errorContent = `⚠️ ${error.message}`;
+      }
+      
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: 'Error: Unable to connect to backend. Please ensure the server is running.',
+        content: errorContent,
         timestamp: Date.now()
       };
       const finalMessages = [...updatedMessages, errorMessage];
       setMessages(finalMessages);
+      
+      // Save error message to session
+      const updatedSessions = sessions.map(s =>
+        s.id === currentSessionId ? { ...s, messages: finalMessages } : s
+      );
+      setSessions(updatedSessions);
+      localStorage.setItem(`arentity_sessions_${user.username}`, JSON.stringify(updatedSessions));
     } finally {
       setIsStreaming(false);
       setStreamingContent('');
     }
+  };
+
+  const handleDemoFlow = async (content: string, updatedMessages: Message[]) => {
+    const demoData = DEMO_DATA[user.role as keyof typeof DEMO_DATA];
+    if (!demoData) return;
+
+    let currentMessages = [...updatedMessages];
+
+    // Show each progress step as a separate message
+    for (const step of demoData.progressSteps) {
+      await new Promise(resolve => setTimeout(resolve, step.delay));
+      
+      const progressMessage: Message = {
+        id: `progress-${Date.now()}-${Math.random()}`,
+        role: 'assistant',
+        content: step.message,
+        timestamp: Date.now()
+      };
+      
+      currentMessages = [...currentMessages, progressMessage];
+      setMessages(currentMessages);
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Final response
+    const assistantMessage: Message = {
+      id: (Date.now() + 1).toString(),
+      role: 'assistant',
+      content: demoData.response,
+      timestamp: Date.now()
+    };
+    
+    const finalMessages = [...currentMessages, assistantMessage];
+    setMessages(finalMessages);
+    
+    const updatedSessions = sessions.map(s =>
+      s.id === currentSessionId ? { ...s, messages: finalMessages, title: content.substring(0, 50) } : s
+    );
+    setSessions(updatedSessions);
+    localStorage.setItem(`arentity_sessions_${user.username}`, JSON.stringify(updatedSessions));
+    
+    setIsStreaming(false);
+    setStreamingContent('');
+  };
+
+  const handleStartDemo = (role: string) => {
+    setShowDemoMode(false);
+    const demoData = DEMO_DATA[role as keyof typeof DEMO_DATA];
+    if (demoData) {
+      handleSendMessage(demoData.userMessage, [], [], true);
+    }
+  };
+
+  const handleRegenerateMessage = async (messageId: string) => {
+    const messageIndex = messages.findIndex(m => m.id === messageId);
+    if (messageIndex === -1 || messageIndex === 0) return;
+    
+    const userMessage = messages[messageIndex - 1];
+    if (userMessage.role !== 'user') return;
+    
+    const messagesUpToUser = messages.slice(0, messageIndex);
+    setMessages(messagesUpToUser);
+    
+    const content = userMessage.content.split('\n\n📁')[0];
+    const mentions = userMessage.content.includes('📁 Mentioned:') 
+      ? userMessage.content.split('📁 Mentioned: ')[1].split('\n')[0].split(', ')
+      : [];
+    const attachments = userMessage.content.includes('📎 Attached:')
+      ? userMessage.content.split('📎 Attached: ')[1].split('\n')[0].split(', ').map(name => ({ type: 'file', name, path: name }))
+      : [];
+    
+    await handleSendMessage(content, mentions, attachments);
   };
 
   const handleDeleteSession = (sessionId: string) => {
@@ -252,20 +375,24 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
   };
 
   const handleClearChat = () => {
-    if (confirm('Are you sure you want to clear this chat?')) {
-      const welcomeMsg: Message = {
-        id: Date.now().toString(),
-        role: 'assistant',
-        content: "Hi there! Welcome to AREntity AI. I'm here to help you with your project. Let's get started!",
-        timestamp: Date.now()
-      };
-      setMessages([welcomeMsg]);
-      const updatedSessions = sessions.map(s =>
-        s.id === currentSessionId ? { ...s, messages: [welcomeMsg] } : s
-      );
-      setSessions(updatedSessions);
-      localStorage.setItem(`arentity_sessions_${user.username}`, JSON.stringify(updatedSessions));
-    }
+    setShowClearModal(true);
+  };
+
+  const confirmClearChat = () => {
+    const welcomeMsg: Message = {
+      id: Date.now().toString(),
+      role: 'assistant',
+      content: "Hi there! Welcome to AREntity AI. I'm here to help you with your project. Let's get started!",
+      timestamp: Date.now()
+    };
+    setMessages([welcomeMsg]);
+    setCurrentAttachments([]);
+    const updatedSessions = sessions.map(s =>
+      s.id === currentSessionId ? { ...s, messages: [welcomeMsg] } : s
+    );
+    setSessions(updatedSessions);
+    localStorage.setItem(`arentity_sessions_${user.username}`, JSON.stringify(updatedSessions));
+    setShowClearModal(false);
   };
 
   const handleLogout = () => {
@@ -275,6 +402,10 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
   };
 
   const currentSession = sessions.find(s => s.id === currentSessionId);
+
+  if (showDashboard) {
+    return <ChatDashboard username={user.username} role={user.role} onBack={() => setShowDashboard(false)} />;
+  }
 
   return (
     <div className={`flex h-screen ${theme === 'dark' ? 'bg-[#0f1419]' : 'bg-gray-50'}`}>
@@ -287,34 +418,47 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
         onNewChat={handleNewChat}
         onLogout={handleLogout}
         onDeleteSession={handleDeleteSession}
+        onStartDemo={() => setShowDemoMode(true)}
       />
       
       <div className="flex-1 flex flex-col min-w-0">
         <ChatHeader
           title={currentSession?.title || 'New Chat'}
           onOpenSettings={() => setShowSettings(true)}
+          onOpenSecurity={() => setShowSecurity(true)}
           onOpenContext={() => setShowContext(true)}
           onOpenSearch={() => setShowSearch(true)}
           onExport={() => exportChat(messages, currentSession?.title || 'chat')}
           onClearChat={handleClearChat}
+          onOpenDashboard={() => setShowDashboard(true)}
         />
         
-        <ChatMessages
-          messages={messages}
-          userRole={user.role}
-          streamingContent={streamingContent}
-          isStreaming={isStreaming}
-          onStopStreaming={() => {
-            setIsStreaming(false);
-            setStreamingContent('');
-          }}
-          onFollowUpSelect={(suggestion) => handleSendMessage(suggestion, [])}
-        />
-        
-        <ChatInput
-          onSend={handleSendMessage}
-          disabled={isStreaming}
-        />
+        <div className="flex flex-1 min-h-0">
+          <div className="flex-1 flex flex-col">
+            <ChatMessages
+              messages={messages}
+              userRole={user.role}
+              streamingContent={streamingContent}
+              isStreaming={isStreaming}
+              onStopStreaming={() => {
+                setIsStreaming(false);
+                setStreamingContent('');
+              }}
+              onRegenerate={handleRegenerateMessage}
+              onFollowUpSelect={(suggestion) => handleSendMessage(suggestion, [], [])}
+            />
+            
+            <ChatInput
+              onSend={handleSendMessage}
+              disabled={isStreaming}
+            />
+          </div>
+          
+          <AttachmentPanel
+            attachments={currentAttachments}
+            onRemove={(idx) => setCurrentAttachments(currentAttachments.filter((_, i) => i !== idx))}
+          />
+        </div>
       </div>
 
       <ContextPanel
@@ -326,6 +470,11 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
       <SettingsPanel
         isOpen={showSettings}
         onClose={() => setShowSettings(false)}
+      />
+
+      <SecuritySettings
+        isOpen={showSecurity}
+        onClose={() => setShowSecurity(false)}
       />
 
       <ChatSearch
@@ -364,6 +513,19 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
         }}
         onReject={() => setApprovalModal(null)}
       />
+
+      <ClearChatModal
+        isOpen={showClearModal}
+        onConfirm={confirmClearChat}
+        onCancel={() => setShowClearModal(false)}
+      />
+
+      {showDemoMode && (
+        <DemoMode
+          onClose={() => setShowDemoMode(false)}
+          onStartDemo={handleStartDemo}
+        />
+      )}
     </div>
   );
 }

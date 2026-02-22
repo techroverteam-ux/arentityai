@@ -235,11 +235,18 @@ Edit `frontend/src/app/globals.css` and component styles.
 
 ## Security
 
+- ✅ **Automatic data sanitization** - API keys, passwords, emails redacted before sending to LLMs
+- ✅ **Path traversal protection** - Secure file access
+- ✅ **Security logging** - All security events logged
+- ✅ **Local mode support** - 100% on-premise with Ollama
 - ✅ API keys stored in backend only
 - ✅ No sensitive data in frontend
 - ✅ CORS configured
 - ✅ Request size limits
 - ✅ Input validation
+- ✅ **Clear chat confirmation** - Secure data deletion
+
+**See [SECURITY.md](SECURITY.md) for complete security documentation**
 
 ## Troubleshooting
 

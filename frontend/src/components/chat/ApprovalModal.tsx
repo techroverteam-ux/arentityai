@@ -1,9 +1,9 @@
 import React from 'react';
-import { AlertCircle, Terminal, FileText } from 'lucide-react';
+import { AlertCircle, Terminal, FileText, Folder } from 'lucide-react';
 
 interface ApprovalModalProps {
   isOpen: boolean;
-  type: 'command' | 'file';
+  type: 'command' | 'file' | 'folder';
   action: string;
   details: string;
   onApprove: () => void;
@@ -27,12 +27,14 @@ export default function ApprovalModal({ isOpen, type, action, details, onApprove
           <div className="flex items-start gap-3 mb-4">
             {type === 'command' ? (
               <Terminal size={24} className="text-blue-400 flex-shrink-0" />
+            ) : type === 'folder' ? (
+              <Folder size={24} className="text-yellow-400 flex-shrink-0" />
             ) : (
               <FileText size={24} className="text-green-400 flex-shrink-0" />
             )}
             <div className="flex-1">
               <div className="text-sm font-medium text-white mb-2">
-                {type === 'command' ? 'Run Command' : 'Create/Modify File'}
+                {type === 'command' ? 'Run Command' : type === 'folder' ? 'Access Folder' : 'Create/Modify File'}
               </div>
               <div className="text-xs text-gray-400 mb-3">{action}</div>
               <div className="bg-[#0f1419] rounded p-3 border border-[#2d3748] max-h-48 overflow-y-auto">

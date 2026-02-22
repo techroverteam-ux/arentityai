@@ -36,7 +36,7 @@ export class RAGService {
       .map(chunk => `
 FILE: ${chunk.filePath} (${chunk.lines})
 \`\`\`
-${chunk.content.slice(0, 2000)}
+${chunk.content.slice(0, 800)}
 \`\`\`
 `)
       .join('\n');

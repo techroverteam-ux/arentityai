@@ -10,8 +10,21 @@ export interface FileChunk {
 export class ProjectLoader {
   private ignoreDirs = ['node_modules', '.git', 'dist', 'build', '.next', 'coverage'];
   private ignoreFiles = ['.env', '.env.local', 'package-lock.json', 'yarn.lock'];
+  private allowedPaths: string[] = [];
+
+  setAllowedPaths(paths: string[]): void {
+    this.allowedPaths = paths;
+  }
+
+  isPathAllowed(requestedPath: string): boolean {
+    if (this.allowedPaths.length === 0) return true;
+    return this.allowedPaths.some(allowed => requestedPath.startsWith(allowed));
+  }
 
   loadProject(projectPath: string): FileChunk[] {
+    if (!this.isPathAllowed(projectPath)) {
+      throw new Error(`Access denied: ${projectPath} is not in allowed paths`);
+    }
     const chunks: FileChunk[] = [];
     this.traverseDirectory(projectPath, projectPath, chunks);
     return chunks;

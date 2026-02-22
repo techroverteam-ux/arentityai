@@ -4,10 +4,10 @@ import axios from 'axios';
 export class OpenRouterProvider implements LLMProvider {
   private apiKey: string;
   private models: string[] = [
-    'openai/gpt-3.5-turbo',
-    'anthropic/claude-instant-v1',
-    'google/palm-2-chat-bison',
-    'meta-llama/llama-2-13b-chat',
+    'deepseek/deepseek-chat',
+    'google/gemini-2.0-flash-exp:free',
+    'qwen/qwen-2.5-coder-32b-instruct',
+    'meta-llama/llama-3.1-8b-instruct:free',
   ];
   private currentModelIndex: number = 0;
 

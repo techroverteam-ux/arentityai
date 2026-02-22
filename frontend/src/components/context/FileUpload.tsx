@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface FileUploadProps {
   username: string;
 }
 
 export default function FileUpload({ username }: FileUploadProps) {
+  const { theme } = useTheme();
   const [uploading, setUploading] = useState(false);
   const [files, setFiles] = useState<string[]>([]);
 
@@ -33,16 +35,22 @@ export default function FileUpload({ username }: FileUploadProps) {
 
   return (
     <div>
-      <h3 className="text-sm font-semibold text-white mb-2">Upload Files</h3>
+      <h3 className={`text-sm font-semibold mb-2 ${
+        theme === 'dark' ? 'text-white' : 'text-gray-900'
+      }`}>Upload Files</h3>
       <input
         type="file"
         multiple
         onChange={handleUpload}
         disabled={uploading}
-        className="block w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-blue-600 file:text-white hover:file:bg-blue-700"
+        className={`block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-blue-600 file:text-white hover:file:bg-blue-700 ${
+          theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
+        }`}
       />
       {files.length > 0 && (
-        <div className="mt-2 text-xs text-gray-400">
+        <div className={`mt-2 text-xs ${
+          theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
+        }`}>
           {files.length} file(s) uploaded
         </div>
       )}
