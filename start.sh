@@ -28,7 +28,7 @@ echo "⏳ Waiting for backend to start..."
 sleep 5
 
 # Check if backend is running
-if curl -s http://localhost:3001/health > /dev/null; then
+if curl -s http://localhost:3001/api/models > /dev/null; then
     echo "✅ Backend running on http://localhost:3001"
 else
     echo "❌ Backend failed to start. Check backend.log"
