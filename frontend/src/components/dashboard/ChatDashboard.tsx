@@ -195,7 +195,6 @@ export default function ChatDashboard({ username, role, onBack }: DashboardProps
               <div>
                 <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Conversations</p>
                 <p className="text-2xl font-bold mt-1">{stats.totalChats}</p>
-                <p className="text-xs text-green-500 mt-1">↑ 12% from last week</p>
               </div>
               <MessageSquare className="w-8 h-8 text-blue-500 opacity-50" />
             </div>
@@ -206,7 +205,6 @@ export default function ChatDashboard({ username, role, onBack }: DashboardProps
               <div>
                 <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Messages</p>
                 <p className="text-2xl font-bold mt-1">{stats.totalMessages}</p>
-                <p className="text-xs text-green-500 mt-1">↑ 8% from last week</p>
               </div>
               <BarChart3 className="w-8 h-8 text-green-500 opacity-50" />
             </div>
@@ -217,7 +215,6 @@ export default function ChatDashboard({ username, role, onBack }: DashboardProps
               <div>
                 <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Avg Response Time</p>
                 <p className="text-2xl font-bold mt-1">{stats.avgResponseTime}s</p>
-                <p className="text-xs text-green-500 mt-1">↓ 15% faster</p>
               </div>
               <Clock className="w-8 h-8 text-purple-500 opacity-50" />
             </div>
@@ -261,16 +258,27 @@ export default function ChatDashboard({ username, role, onBack }: DashboardProps
               const height = (day.count / maxCount) * 100;
               return (
                 <div key={idx} className="flex-1 flex flex-col items-center gap-2 group">
-                  <div className="w-full h-56 flex items-end">
+                  <div className="relative">
+                    <div className={`absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded text-xs font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity ${
+                      theme === 'dark' ? 'bg-gray-800 text-white' : 'bg-gray-900 text-white'
+                    }`}>
+                      {day.count} {day.count === 1 ? 'chat' : 'chats'}
+                    </div>
+                  </div>
+                  <div className="w-full h-56 flex flex-col justify-end items-center">
+                    <span className={`text-xs font-semibold mb-1 ${
+                      theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
+                    }`}>{day.count}</span>
                     <div
                       className={`w-full rounded-t transition-all cursor-pointer ${
                         theme === 'dark' ? 'bg-blue-500 hover:bg-blue-400' : 'bg-blue-600 hover:bg-blue-500'
                       }`}
                       style={{ height: `${height}%` }}
-                      title={`${day.count} chats`}
                     />
                   </div>
-                  <span className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-600'}`}>{day.date}</span>
+                  <span className={`text-xs font-medium ${
+                    theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
+                  }`}>{day.date}</span>
                 </div>
               );
             })}

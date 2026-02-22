@@ -76,15 +76,144 @@ public interface BaseRepository<T, ID> extends JpaRepository<T, ID> {
   }
 ];
 
+const architecturePatterns = [
+  {
+    id: 'arch-1',
+    name: 'Microservices Architecture',
+    category: 'Architecture',
+    language: 'Java/Spring Boot',
+    code: `Architecture: Microservices
+
+Components:
+- API Gateway (Kong/NGINX)
+- Service Registry (Eureka/Consul)
+- Config Server (Spring Cloud Config)
+- Load Balancer
+- Circuit Breaker (Hystrix/Resilience4j)
+- Message Queue (Kafka/RabbitMQ)
+
+Services:
+- User Service
+- Order Service
+- Payment Service
+- Notification Service
+
+Database: Database per service pattern
+Communication: REST/gRPC + Event-driven
+
+Tech Stack: Java, Spring Boot, Spring Cloud, Docker, Kubernetes`,
+    approved: true
+  },
+  {
+    id: 'arch-2',
+    name: 'Layered Architecture',
+    category: 'Architecture',
+    language: 'Node.js/TypeScript',
+    code: `Architecture: Layered (N-Tier)
+
+Layers:
+1. Presentation Layer (Controllers/UI)
+2. Business Logic Layer (Services)
+3. Data Access Layer (Repositories)
+4. Database Layer
+
+Principles:
+- Separation of Concerns
+- Dependency Injection
+- Single Responsibility
+
+Tech Stack: TypeScript, Node.js, Express, React, PostgreSQL`,
+    approved: true
+  },
+  {
+    id: 'arch-3',
+    name: 'Event-Driven Architecture',
+    category: 'Architecture',
+    language: 'Python/FastAPI',
+    code: `Architecture: Event-Driven
+
+Components:
+- Event Producers
+- Event Bus (Kafka/AWS EventBridge)
+- Event Consumers
+- Event Store
+
+Patterns:
+- Event Sourcing
+- CQRS (Command Query Responsibility Segregation)
+- Saga Pattern
+
+Benefits:
+- Loose Coupling
+- Scalability
+- Real-time Processing
+
+Tech Stack: Python, FastAPI, Kafka, Redis, MongoDB`,
+    approved: true
+  },
+  {
+    id: 'arch-4',
+    name: 'Clean Architecture',
+    category: 'Architecture',
+    language: 'Java/Spring',
+    code: `Architecture: Clean Architecture (Hexagonal)
+
+Layers (Inside-Out):
+1. Entities (Domain Models)
+2. Use Cases (Business Rules)
+3. Interface Adapters (Controllers/Presenters)
+4. Frameworks & Drivers (DB/UI/External)
+
+Principles:
+- Dependency Rule (inward only)
+- Framework Independence
+- Testability
+- UI Independence
+- Database Independence
+
+Tech Stack: Java, Spring Boot, JPA, React, PostgreSQL`,
+    approved: true
+  },
+  {
+    id: 'arch-5',
+    name: 'Serverless Architecture',
+    category: 'Architecture',
+    language: 'Node.js/AWS',
+    code: `Architecture: Serverless
+
+Components:
+- API Gateway (AWS API Gateway)
+- Functions (Lambda/Azure Functions)
+- Storage (S3/DynamoDB)
+- Event Sources (SQS/SNS)
+
+Benefits:
+- Auto-scaling
+- Pay-per-use
+- No server management
+- High availability
+
+Use Cases:
+- REST APIs
+- Event Processing
+- Scheduled Tasks
+
+Tech Stack: Node.js, AWS Lambda, API Gateway, DynamoDB, S3`,
+    approved: true
+  }
+];
+
+const allTemplates = [...codeTemplates, ...architecturePatterns];
+
 router.get('/library/templates', (req: Request, res: Response) => {
-  res.json({ templates: codeTemplates });
+  res.json({ templates: allTemplates });
 });
 
 router.post('/library/templates', (req: Request, res: Response) => {
   const { name, category, language, code } = req.body;
   
   const newTemplate = {
-    id: (codeTemplates.length + 1).toString(),
+    id: `custom-${Date.now()}`,
     name,
     category,
     language,
@@ -92,7 +221,7 @@ router.post('/library/templates', (req: Request, res: Response) => {
     approved: false
   };
   
-  codeTemplates.push(newTemplate);
+  allTemplates.push(newTemplate);
   res.json({ success: true, template: newTemplate });
 });
 

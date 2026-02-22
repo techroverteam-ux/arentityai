@@ -1,5 +1,5 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { X, BarChart3 } from 'lucide-react';
 import PathManager from './PathManager';
 import CodeLibrary from '../library/CodeLibrary';
 import ComplianceDashboard from '../compliance/ComplianceDashboard';
@@ -9,9 +9,11 @@ interface ContextPanelProps {
   isOpen: boolean;
   onClose: () => void;
   username: string;
+  onTemplateSelect?: (template: any) => void;
+  onOpenAnalytics?: () => void;
 }
 
-export default function ContextPanel({ isOpen, onClose, username }: ContextPanelProps) {
+export default function ContextPanel({ isOpen, onClose, username, onTemplateSelect, onOpenAnalytics }: ContextPanelProps) {
   const { theme } = useTheme();
   if (!isOpen) return null;
 
@@ -30,7 +32,25 @@ export default function ContextPanel({ isOpen, onClose, username }: ContextPanel
         </button>
       </div>
       <div className="p-4 space-y-6 overflow-y-auto">
-        <CodeLibrary />
+        <button
+          onClick={onOpenAnalytics}
+          className={`w-full p-4 rounded-lg border transition-all hover:border-blue-500 ${
+            theme === 'dark' ? 'bg-[#0f1419] border-[#2d3748] hover:bg-[#1a1f29]' : 'bg-gray-50 border-gray-200 hover:bg-white'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <BarChart3 className="w-5 h-5 text-blue-500" />
+            <div className="text-left">
+              <div className={`font-semibold text-sm ${
+                theme === 'dark' ? 'text-white' : 'text-gray-900'
+              }`}>AREntity Analytics</div>
+              <div className={`text-xs ${
+                theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
+              }`}>View chat insights & metrics</div>
+            </div>
+          </div>
+        </button>
+        <CodeLibrary onTemplateSelect={onTemplateSelect} />
         <ComplianceDashboard username={username} />
         <PathManager username={username} />
       </div>

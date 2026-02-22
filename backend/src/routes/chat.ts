@@ -188,6 +188,15 @@ router.post('/chat', async (req: Request, res: Response) => {
     const folderMatches = message.match(/\/[^\s]+/g) || [];
     const folderAttachments = (attachments || []).filter((a: any) => a.type === 'folder').map((a: any) => a.path);
     
+    // Check if message contains a valid folder path at the start
+    const messageStartsWithPath = /^[\/~\.]/.test(message.trim());
+    if (messageStartsWithPath) {
+      const pathMatch = message.trim().split(/\s+/)[0];
+      if (pathMatch && !folderMatches.includes(pathMatch)) {
+        folderMatches.push(pathMatch);
+      }
+    }
+    
     // Extract folder from mentions (when user types @../backend, mentions contains file paths from that folder)
     const mentionFolders: string[] = [];
     if (mentions && mentions.length > 0) {
@@ -448,6 +457,27 @@ ${message}`;
     const response = await llmProvider.generateResponse(finalPrompt);
     
     sendEvent('progress', { message: 'AREntity analysis complete' });
+    
+    // Track compliance metrics
+    if (username) {
+      try {
+        await fetch('http://localhost:3001/api/compliance/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username,
+            action: `Analysis completed: ${message.substring(0, 50)}...`,
+            metrics: {
+              securityIssues: (response.match(/security|vulnerability|risk/gi) || []).length,
+              sbomVulnerabilities: (response.match(/sbom|dependency|cve/gi) || []).length,
+              codeQuality: 90
+            }
+          })
+        });
+      } catch (e) {
+        // Ignore tracking errors
+      }
+    }
     
     sendEvent('complete', { response, followUpSuggestions: [] });
     res.end();

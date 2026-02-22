@@ -459,6 +459,14 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
         isOpen={showContext}
         onClose={() => setShowContext(false)}
         username={user.username}
+        onTemplateSelect={(template) => {
+          handleSendMessage(`Generate code using this template: ${template.name}\n\nTemplate: ${template.code}`, [], []);
+          setShowContext(false);
+        }}
+        onOpenAnalytics={() => {
+          setShowContext(false);
+          setShowDashboard(true);
+        }}
       />
 
       <SettingsPanel
