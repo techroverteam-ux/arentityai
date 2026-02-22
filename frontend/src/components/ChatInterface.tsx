@@ -161,7 +161,8 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
           username: user.username,
           role: user.role,
           mentions,
-          attachments
+          attachments,
+          history: messages.slice(-6)
         })
       });
 

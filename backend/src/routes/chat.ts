@@ -144,7 +144,7 @@ function getLLMProvider(): LLMProvider {
 
 router.post('/chat', async (req: Request, res: Response) => {
   try {
-    const { message, role, username, mentions, attachments } = req.body;
+    const { message, role, username, mentions, attachments, history } = req.body;
 
     if (!message) {
       return res.status(400).json({ error: 'Message is required' });
@@ -232,33 +232,48 @@ router.post('/chat', async (req: Request, res: Response) => {
     }
 
     if (currentProjectChunks.length === 0) {
+      // Check if user wants general information (not code analysis)
+      const isGeneralQuery = /architecture|design|pattern|structure|overview|explain|what is|how does|tell me about/i.test(message) && !(/scan|check|review|inspect|vulnerabilit|sbom/i.test(message));
+      
       // Check if user just wants to read a document (not analyze code)
       const isDocumentRead = /read|show|display|content|what is|tell me about/i.test(message) && !(/analyze|impact|scan|check|review|inspect|security|vulnerabilit|sbom|dependencies/i.test(message));
       
-      if (isDocumentRead && attachments && attachments.some((a: any) => a.name.endsWith('.docx') || a.name.endsWith('.doc'))) {
-        // User wants to read document only, no project needed
-        sendEvent('progress', { message: 'Reading document...' });
-        let documentContent = '';
-        
-        for (const att of attachments.filter((a: any) => a.name.endsWith('.docx') || a.name.endsWith('.doc'))) {
-          try {
-            const mammoth = require('mammoth');
-            const path = require('path');
-            const backendDir = path.resolve(__dirname, '../../');
-            const filePath = path.resolve(backendDir, 'uploads', att.name);
-            const result = await mammoth.extractRawText({ path: filePath });
-            documentContent += `\n\nDocument: ${att.name}\n${result.value}\n`;
-          } catch (error: any) {
-            documentContent += `\n\nCould not read ${att.name}: ${error.message}`;
+      if (isGeneralQuery || isDocumentRead) {
+        if (attachments && attachments.length > 0) {
+          sendEvent('progress', { message: 'Reading attached documents...' });
+          let documentContent = '';
+          
+          for (const att of attachments) {
+            if (att.name.endsWith('.docx') || att.name.endsWith('.doc')) {
+              try {
+                const mammoth = require('mammoth');
+                const path = require('path');
+                const fs = require('fs');
+                const backendDir = path.resolve(__dirname, '../../');
+                let filePath = path.resolve(backendDir, att.path);
+                
+                if (!fs.existsSync(filePath)) {
+                  filePath = path.resolve(backendDir, 'uploads', att.name);
+                }
+                
+                const result = await mammoth.extractRawText({ path: filePath });
+                documentContent += `\n\nDocument: ${att.name}\n${result.value}\n`;
+                sendEvent('progress', { message: `Read: ${att.name}` });
+              } catch (error: any) {
+                documentContent += `\n\nCould not read ${att.name}: ${error.message}`;
+              }
+            }
+          }
+          
+          if (documentContent) {
+            const llmProvider = getLLMProvider();
+            const prompt = `User asked: "${message}"\n\nDocument content:${documentContent}\n\nProvide a comprehensive answer based on the document.`;
+            const response = await llmProvider.generateResponse(prompt);
+            sendEvent('complete', { response, followUpSuggestions: [] });
+            res.end();
+            return;
           }
         }
-        
-        const llmProvider = getLLMProvider();
-        const prompt = `User asked: "${message}"\n\nDocument content:${documentContent}\n\nProvide a clear summary of the main content.`;
-        const response = await llmProvider.generateResponse(prompt);
-        sendEvent('complete', { response, followUpSuggestions: [] });
-        res.end();
-        return;
       }
       
       const needsAnalysis = /analyze|scan|check|review|inspect|impact|security|vulnerabilit|sbom|dependencies|issues|detect/i.test(message);
@@ -355,8 +370,15 @@ PROJECT CODEBASE TO ANALYZE IMPACT ON:
             try {
               const mammoth = require('mammoth');
               const path = require('path');
+              const fs = require('fs');
               const backendDir = path.resolve(__dirname, '../../');
-              const filePath = path.resolve(backendDir, att.path);
+              let filePath = path.resolve(backendDir, att.path);
+              
+              // If file doesn't exist at att.path, try uploads folder
+              if (!fs.existsSync(filePath)) {
+                filePath = path.resolve(backendDir, 'uploads', att.name);
+              }
+              
               const result = await mammoth.extractRawText({ path: filePath });
               context += `\n\nATTACHED DOCUMENT (${att.name}):\n${result.value}\n`;
               sendEvent('progress', { message: `Read document: ${att.name}` });
@@ -400,10 +422,19 @@ PROJECT CODEBASE TO ANALYZE IMPACT ON:
       else if (role === 'Developer') systemPrompt = DEVELOPER_PROMPT;
     }
 
+    // Add conversation history for context
+    let conversationContext = '';
+    if (history && history.length > 0) {
+      conversationContext = '\n\nCONVERSATION HISTORY:\n';
+      history.slice(-4).forEach((msg: any) => {
+        conversationContext += `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}\n`;
+      });
+    }
+
     const finalPrompt = `${systemPrompt}${roleContext}
 
 PROJECT CONTEXT:
-${context}
+${context}${conversationContext}
 
 USER QUESTION:
 ${message}`;

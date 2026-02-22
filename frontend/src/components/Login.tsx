@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { Lock, User } from 'lucide-react';
+import { Lock, User, ArrowLeft } from 'lucide-react';
 
 interface LoginProps {
   onLogin: (user: { username: string; role: string; name: string }) => void;
@@ -45,6 +45,14 @@ export default function Login({ onLogin }: LoginProps) {
   return (
     <div className={`min-h-screen flex items-center justify-center p-4 ${theme === 'dark' ? 'bg-gradient-to-br from-[#0f1419] via-[#1a1f29] to-[#0f1419]' : 'bg-gradient-to-br from-gray-50 via-white to-gray-50'}`}>
       <div className={`rounded-2xl p-8 w-full max-w-md shadow-2xl border ${theme === 'dark' ? 'bg-[#1a1f29] border-[#2d3748]' : 'bg-white border-gray-200'}`}>
+        <button
+          onClick={() => window.location.href = '/'}
+          className={`flex items-center gap-2 mb-4 text-sm font-medium ${theme === 'dark' ? 'text-gray-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'} transition-colors`}
+        >
+          <ArrowLeft size={16} />
+          Back to Home
+        </button>
+        
         <div className="flex items-center gap-3 mb-6">
           <div className="w-12 h-12 bg-gradient-to-br from-blue-500 via-purple-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
             <span className="text-white font-black text-xl">AR</span>

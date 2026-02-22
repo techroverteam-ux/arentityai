@@ -60,8 +60,7 @@ export default function ChatInput({ onSend, disabled }: ChatInputProps) {
       onSend(input, mentions, attachments);
       setInput('');
       setMentions([]);
-      // DON'T clear attachments - keep them for reuse
-      // setAttachments([]);
+      setAttachments([]);
     }
   };
 
@@ -134,27 +133,29 @@ export default function ChatInput({ onSend, disabled }: ChatInputProps) {
     const files = e.target.files;
     if (files) {
       for (const file of Array.from(files)) {
-        // Upload .docx files to server
-        if (file.name.endsWith('.docx') || file.name.endsWith('.doc')) {
-          const formData = new FormData();
-          formData.append('file', file);
-          formData.append('username', 'user'); // Will be replaced with actual username
-          
-          try {
-            await fetch('http://localhost:3001/api/upload/user-story', {
-              method: 'POST',
-              body: formData
-            });
-          } catch (error) {
-            console.error('Upload failed:', error);
-          }
-        }
+        // Upload files to server first
+        const formData = new FormData();
+        formData.append('files', file);
+        formData.append('username', 'user');
         
-        setAttachments([...attachments, {
-          type: file.type.startsWith('image/') ? 'image' as const : 'file' as const,
-          path: file.name,
-          name: file.name
-        }]);
+        try {
+          const response = await fetch('http://localhost:3001/api/upload', {
+            method: 'POST',
+            body: formData
+          });
+          const data = await response.json();
+          
+          if (data.success && data.files && data.files.length > 0) {
+            const uploadedFile = data.files[0];
+            setAttachments([...attachments, {
+              type: file.type.startsWith('image/') ? 'image' as const : 'file' as const,
+              path: uploadedFile.path,
+              name: uploadedFile.name
+            }]);
+          }
+        } catch (error) {
+          console.error('Upload failed:', error);
+        }
       }
     }
   };
