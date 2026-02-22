@@ -16,7 +16,7 @@ import ClearChatModal from './chat/ClearChatModal';
 import ChatDashboard from './dashboard/ChatDashboard';
 import DemoMode from './demo/DemoMode';
 import { DEMO_DATA } from './demo/demoData';
-import { exportChat } from './export/ExportChat';
+import { exportChat, exportChatToPDF, exportChatToWord } from './export/ExportChat';
 import { useTheme } from '@/contexts/ThemeContext';
 
 interface ChatInterfaceProps {
@@ -422,7 +422,12 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
           onOpenSecurity={() => setShowSecurity(true)}
           onOpenContext={() => setShowContext(true)}
           onOpenSearch={() => setShowSearch(true)}
-          onExport={() => exportChat(messages, currentSession?.title || 'chat')}
+          onExport={(format) => {
+            const title = currentSession?.title || 'chat';
+            if (format === 'pdf') exportChatToPDF(messages, title);
+            else if (format === 'docx') exportChatToWord(messages, title);
+            else exportChat(messages, title);
+          }}
           onClearChat={handleClearChat}
           onOpenDashboard={() => setShowDashboard(true)}
         />
@@ -460,7 +465,8 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
         onClose={() => setShowContext(false)}
         username={user.username}
         onTemplateSelect={(template) => {
-          handleSendMessage(`Generate code using this template: ${template.name}\n\nTemplate: ${template.code}`, [], []);
+          const languagePrompt = template.targetLanguage ? ` in ${template.targetLanguage}` : '';
+          handleSendMessage(`Generate code using this template${languagePrompt}: ${template.name}\n\nTemplate: ${template.code}`, [], []);
           setShowContext(false);
         }}
         onOpenAnalytics={() => {

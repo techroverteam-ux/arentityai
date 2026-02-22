@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Search, FolderOpen, Download, Settings, Trash2, Sun, Moon, Shield, BarChart3 } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -7,7 +7,7 @@ interface ChatHeaderProps {
   onOpenSettings: () => void;
   onOpenContext: () => void;
   onOpenSearch: () => void;
-  onExport: () => void;
+  onExport: (format: 'txt' | 'pdf' | 'docx') => void;
   onClearChat: () => void;
   onOpenSecurity?: () => void;
   onOpenDashboard?: () => void;
@@ -24,6 +24,7 @@ export default function ChatHeader({
   onOpenDashboard
 }: ChatHeaderProps) {
   const { theme, toggleTheme } = useTheme();
+  const [showExportMenu, setShowExportMenu] = useState(false);
   
   return (
     <div className={`h-14 border-b flex items-center justify-between px-2 md:px-4 ${
@@ -58,11 +59,28 @@ export default function ChatHeader({
         }`} title="Context">
           <FolderOpen size={18} />
         </button>
-        <button onClick={onExport} className={`p-1.5 rounded ${
-          theme === 'dark' ? 'text-gray-400 hover:text-white hover:bg-[#2d3748]' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-        }`} title="Export">
-          <Download size={18} />
-        </button>
+        <div className="relative">
+          <button onClick={() => setShowExportMenu(!showExportMenu)} className={`p-1.5 rounded ${
+            theme === 'dark' ? 'text-gray-400 hover:text-white hover:bg-[#2d3748]' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+          }`} title="Export">
+            <Download size={18} />
+          </button>
+          {showExportMenu && (
+            <div className={`absolute right-0 top-10 z-50 rounded border shadow-lg p-1 min-w-[120px] ${
+              theme === 'dark' ? 'bg-[#1a1f29] border-[#2d3748]' : 'bg-white border-gray-200'
+            }`}>
+              <button onClick={() => { onExport('txt'); setShowExportMenu(false); }} className={`block w-full text-left px-3 py-2 text-sm rounded ${
+                theme === 'dark' ? 'hover:bg-[#2d3748] text-white' : 'hover:bg-gray-100 text-gray-900'
+              }`}>Export as TXT</button>
+              <button onClick={() => { onExport('pdf'); setShowExportMenu(false); }} className={`block w-full text-left px-3 py-2 text-sm rounded ${
+                theme === 'dark' ? 'hover:bg-[#2d3748] text-white' : 'hover:bg-gray-100 text-gray-900'
+              }`}>Export as PDF</button>
+              <button onClick={() => { onExport('docx'); setShowExportMenu(false); }} className={`block w-full text-left px-3 py-2 text-sm rounded ${
+                theme === 'dark' ? 'hover:bg-[#2d3748] text-white' : 'hover:bg-gray-100 text-gray-900'
+              }`}>Export as Word</button>
+            </div>
+          )}
+        </div>
         <button onClick={onClearChat} className={`p-1.5 rounded ${
           theme === 'dark' ? 'text-gray-400 hover:text-white hover:bg-[#2d3748]' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
         }`} title="Clear Chat">
