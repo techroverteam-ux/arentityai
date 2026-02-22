@@ -1,6 +1,5 @@
 import React from 'react';
 import { X } from 'lucide-react';
-import FileUpload from './FileUpload';
 import PathManager from './PathManager';
 import UserStoryUpload from './UserStoryUpload';
 import CodeLibrary from '../library/CodeLibrary';
@@ -36,7 +35,6 @@ export default function ContextPanel({ isOpen, onClose, username }: ContextPanel
         <CodeLibrary />
         <ComplianceDashboard username={username} />
         <PathManager username={username} />
-        <FileUpload username={username} />
       </div>
     </div>
   );

@@ -13,6 +13,9 @@ import ChatSearch from './search/ChatSearch';
 import ApprovalModal from './chat/ApprovalModal';
 import ChatNameModal from './chat/ChatNameModal';
 import ClearChatModal from './chat/ClearChatModal';
+import ChatDashboard from './dashboard/ChatDashboard';
+import DemoMode from './demo/DemoMode';
+import { DEMO_DATA } from './demo/demoData';
 import { exportChat } from './export/ExportChat';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -48,6 +51,8 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
   const [showSearch, setShowSearch] = useState(false);
   const [showChatNameModal, setShowChatNameModal] = useState(false);
   const [showClearModal, setShowClearModal] = useState(false);
+  const [showDashboard, setShowDashboard] = useState(false);
+  const [showDemoMode, setShowDemoMode] = useState(false);
   const [currentAttachments, setCurrentAttachments] = useState<any[]>([]);
   const [pendingMessage, setPendingMessage] = useState<{ content: string; mentions: string[] } | null>(null);
   const [approvalModal, setApprovalModal] = useState<{
@@ -117,7 +122,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
     }
   };
 
-  const handleSendMessage = async (content: string, mentions: string[], attachments: any[] = []) => {
+  const handleSendMessage = async (content: string, mentions: string[], attachments: any[] = [], isDemo = false) => {
     if (isStreaming) {
       setIsStreaming(false);
       setStreamingContent('');
@@ -142,6 +147,11 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
     setIsStreaming(true);
     setStreamingContent('🔍 Initializing analysis...');
 
+    if (isDemo) {
+      await handleDemoFlow(content, updatedMessages);
+      return;
+    }
+
     try {
       const res = await fetch('http://localhost:3001/api/chat', {
         method: 'POST',
@@ -160,6 +170,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      let currentMessages = [...updatedMessages];
 
       while (true) {
         const { done, value } = await reader.read();
@@ -180,7 +191,14 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
             const data = JSON.parse(dataMatch[1]);
 
             if (event === 'progress') {
-              setStreamingContent(data.message);
+              const progressMessage: Message = {
+                id: `progress-${Date.now()}-${Math.random()}`,
+                role: 'assistant',
+                content: data.message,
+                timestamp: Date.now()
+              };
+              currentMessages = [...currentMessages, progressMessage];
+              setMessages(currentMessages);
             } else if (event === 'complete') {
               const assistantMessage: Message = {
                 id: (Date.now() + 1).toString(),
@@ -189,7 +207,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
                 timestamp: Date.now(),
                 metadata: data.followUpSuggestions ? { followUpSuggestions: data.followUpSuggestions } : undefined
               };
-              const finalMessages = [...updatedMessages, assistantMessage];
+              const finalMessages = [...currentMessages, assistantMessage];
               setMessages(finalMessages);
               const updatedSessions = sessions.map(s =>
                 s.id === currentSessionId ? { ...s, messages: finalMessages, title: content.substring(0, 50) } : s
@@ -238,6 +256,58 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
     } finally {
       setIsStreaming(false);
       setStreamingContent('');
+    }
+  };
+
+  const handleDemoFlow = async (content: string, updatedMessages: Message[]) => {
+    const demoData = DEMO_DATA[user.role as keyof typeof DEMO_DATA];
+    if (!demoData) return;
+
+    let currentMessages = [...updatedMessages];
+
+    // Show each progress step as a separate message
+    for (const step of demoData.progressSteps) {
+      await new Promise(resolve => setTimeout(resolve, step.delay));
+      
+      const progressMessage: Message = {
+        id: `progress-${Date.now()}-${Math.random()}`,
+        role: 'assistant',
+        content: step.message,
+        timestamp: Date.now()
+      };
+      
+      currentMessages = [...currentMessages, progressMessage];
+      setMessages(currentMessages);
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Final response
+    const assistantMessage: Message = {
+      id: (Date.now() + 1).toString(),
+      role: 'assistant',
+      content: demoData.response,
+      timestamp: Date.now()
+    };
+    
+    const finalMessages = [...currentMessages, assistantMessage];
+    setMessages(finalMessages);
+    
+    const updatedSessions = sessions.map(s =>
+      s.id === currentSessionId ? { ...s, messages: finalMessages, title: content.substring(0, 50) } : s
+    );
+    setSessions(updatedSessions);
+    localStorage.setItem(`arentity_sessions_${user.username}`, JSON.stringify(updatedSessions));
+    
+    setIsStreaming(false);
+    setStreamingContent('');
+  };
+
+  const handleStartDemo = (role: string) => {
+    setShowDemoMode(false);
+    const demoData = DEMO_DATA[role as keyof typeof DEMO_DATA];
+    if (demoData) {
+      handleSendMessage(demoData.userMessage, [], [], true);
     }
   };
 
@@ -333,6 +403,10 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
 
   const currentSession = sessions.find(s => s.id === currentSessionId);
 
+  if (showDashboard) {
+    return <ChatDashboard username={user.username} role={user.role} onBack={() => setShowDashboard(false)} />;
+  }
+
   return (
     <div className={`flex h-screen ${theme === 'dark' ? 'bg-[#0f1419]' : 'bg-gray-50'}`}>
       <ChatSidebar
@@ -344,6 +418,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
         onNewChat={handleNewChat}
         onLogout={handleLogout}
         onDeleteSession={handleDeleteSession}
+        onStartDemo={() => setShowDemoMode(true)}
       />
       
       <div className="flex-1 flex flex-col min-w-0">
@@ -355,6 +430,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
           onOpenSearch={() => setShowSearch(true)}
           onExport={() => exportChat(messages, currentSession?.title || 'chat')}
           onClearChat={handleClearChat}
+          onOpenDashboard={() => setShowDashboard(true)}
         />
         
         <div className="flex flex-1 min-h-0">
@@ -443,6 +519,13 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
         onConfirm={confirmClearChat}
         onCancel={() => setShowClearModal(false)}
       />
+
+      {showDemoMode && (
+        <DemoMode
+          onClose={() => setShowDemoMode(false)}
+          onStartDemo={handleStartDemo}
+        />
+      )}
     </div>
   );
 }

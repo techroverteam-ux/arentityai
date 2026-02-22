@@ -38,7 +38,6 @@ export default function MessageBubble({ message, userRole, onRegenerate, onFeedb
               <button
                 key={idx}
                 onClick={() => {
-                  // TODO: Send suggestion as new message
                   console.log('Selected:', suggestion);
                 }}
                 className={`px-3 py-2 border rounded-lg text-xs transition-all ${
@@ -55,69 +54,154 @@ export default function MessageBubble({ message, userRole, onRegenerate, onFeedb
       );
     }
 
-    if (message.metadata?.type && message.metadata?.data) {
-      switch (message.metadata.type) {
-        case 'developer':
-          return <DeveloperOutput data={message.metadata.data} />;
-        case 'qa':
-          return <QAOutput data={message.metadata.data} />;
-        case 'manager':
-          return <ManagerOutput data={message.metadata.data} />;
-        case 'business':
-          return <BusinessOutput data={message.metadata.data} />;
-      }
-    }
-
-    // Check if content should be parsed for role-based sections
     const content = message.content;
+    const elements: JSX.Element[] = [];
+    let currentIndex = 0;
     
-    // Developer role parsing
-    if (content.includes('Code Comparison') || content.includes('Impact Analysis') || content.includes('Technical Root Cause')) {
-      const data = {
-        impactAnalysis: content,
-        impactedAreas: content.match(/(?:impacted|affected).*?:/gi) ? ['API', 'Data Model', 'UI', 'Integration'] : undefined
-      };
-      return <DeveloperOutput data={data} />;
-    }
+    // Parse content line by line
+    const lines = content.split('\n');
+    let inCodeBlock = false;
+    let codeContent = '';
+    let codeLang = '';
+    let inTable = false;
+    let tableRows: string[][] = [];
     
-    // QA role parsing
-    if (content.includes('Test Case') || content.includes('<TestCase>')) {
-      return <QAOutput data={{ testCasesXML: content }} />;
-    }
-    
-    // Manager role parsing
-    if (content.includes('man-hours') || content.includes('story points') || content.includes('estimation')) {
-      const manHoursMatch = content.match(/(\d+)\s*man-hours/i);
-      const storyPointsMatch = content.match(/(\d+)\s*story points/i);
-      const data = {
-        summary: content.split('\n')[0],
-        manHours: manHoursMatch ? parseInt(manHoursMatch[1]) : undefined,
-        storyPoints: storyPointsMatch ? parseInt(storyPointsMatch[1]) : undefined,
-        riskScore: content.match(/risk.*?(low|medium|high)/i)?.[1] || undefined
-      };
-      return <ManagerOutput data={data} />;
-    }
-    
-    // Business role parsing
-    if (content.includes('User Story') || content.includes('Acceptance Criteria')) {
-      const data = {
-        userStory: content.split('Acceptance Criteria')[0],
-        acceptanceCriteria: content.match(/Acceptance Criteria[:\s]*([\s\S]*)/)?.[1]?.split('\n').filter(Boolean)
-      };
-      return <BusinessOutput data={data} />;
-    }
-
-    // Default: Parse code blocks
-    const parts = content.split(/(```[\s\S]*?```)/g);
-    return parts.map((part, idx) => {
-      if (part.startsWith('```')) {
-        const match = part.match(/```(\w+)?\n([\s\S]*?)```/);
-        if (match) {
-          return <CodeBlock key={idx} language={match[1] || 'text'} code={match[2]} />;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      
+      // Code blocks
+      if (line.startsWith('```')) {
+        if (!inCodeBlock) {
+          inCodeBlock = true;
+          codeLang = line.substring(3).trim();
+          codeContent = '';
+        } else {
+          inCodeBlock = false;
+          elements.push(<CodeBlock key={currentIndex++} language={codeLang || 'text'} code={codeContent.trim()} />);
+          codeContent = '';
+        }
+        continue;
+      }
+      
+      if (inCodeBlock) {
+        codeContent += line + '\n';
+        continue;
+      }
+      
+      // Tables
+      if (line.includes('|') && line.split('|').length > 2) {
+        const cells = line.split('|').map(c => c.trim()).filter(c => c);
+        if (cells.length > 0 && !cells[0].match(/^-+$/)) {
+          if (!inTable) {
+            inTable = true;
+            tableRows = [];
+          }
+          tableRows.push(cells);
+        }
+        continue;
+      } else if (inTable) {
+        // End of table
+        if (tableRows.length > 0) {
+          const headers = tableRows[0];
+          const rows = tableRows.slice(1);
+          elements.push(
+            <div key={currentIndex++} className={`my-3 overflow-x-auto rounded-lg border ${theme === 'dark' ? 'border-gray-700' : 'border-gray-200'}`}>
+              <table className="w-full text-sm">
+                <thead className={theme === 'dark' ? 'bg-gray-800' : 'bg-gray-50'}>
+                  <tr>
+                    {headers.map((h, idx) => (
+                      <th key={idx} className={`px-3 py-2 text-left font-semibold ${theme === 'dark' ? 'text-gray-200' : 'text-gray-900'}`}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, rIdx) => (
+                    <tr key={rIdx} className={theme === 'dark' ? 'border-t border-gray-700' : 'border-t border-gray-200'}>
+                      {row.map((cell, cIdx) => (
+                        <td key={cIdx} className="px-3 py-2">{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+        inTable = false;
+        tableRows = [];
+      }
+      
+      // Headers
+      if (line.startsWith('# ')) {
+        elements.push(<h1 key={currentIndex++} className="text-2xl font-bold mt-6 mb-3">{line.substring(2).replace(/[🔍📊🧪📝]/g, '').trim()}</h1>);
+        continue;
+      }
+      if (line.startsWith('## ')) {
+        elements.push(<h2 key={currentIndex++} className="text-xl font-bold mt-5 mb-2">{line.substring(3).replace(/[🔍📊🧪📝]/g, '').trim()}</h2>);
+        continue;
+      }
+      if (line.startsWith('### ')) {
+        elements.push(<h3 key={currentIndex++} className="text-lg font-semibold mt-4 mb-2">{line.substring(4).replace(/[🎯💾🔌🎨🔒📦✅🔄⬆️⬇️]/g, '').trim()}</h3>);
+        continue;
+      }
+      if (line.startsWith('#### ')) {
+        elements.push(<h4 key={currentIndex++} className="text-base font-semibold mt-3 mb-1">{line.substring(5)}</h4>);
+        continue;
+      }
+      
+      // Horizontal rule
+      if (line.trim() === '---') {
+        elements.push(<hr key={currentIndex++} className={`my-4 ${theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`} />);
+        continue;
+      }
+      
+      // Lists
+      if (line.trim().match(/^[-*•]\s/)) {
+        elements.push(<div key={currentIndex++} className="ml-4 my-1 flex items-start gap-2"><span className="text-blue-500 mt-1">•</span><span>{line.trim().substring(2)}</span></div>);
+        continue;
+      }
+      
+      // Bold text with inline code
+      if (line.includes('**') || line.includes('`')) {
+        const parts: (string | JSX.Element)[] = [];
+        let temp = line;
+        let partIndex = 0;
+        
+        // Handle bold
+        const boldParts = temp.split('**');
+        boldParts.forEach((part, idx) => {
+          if (idx % 2 === 1) {
+            parts.push(<strong key={`b${partIndex++}`} className={theme === 'dark' ? 'text-blue-400 font-semibold' : 'text-blue-600 font-semibold'}>{part}</strong>);
+          } else {
+            // Handle inline code
+            const codeParts = part.split('`');
+            codeParts.forEach((cp, ci) => {
+              if (ci % 2 === 1) {
+                parts.push(<code key={`c${partIndex++}`} className={`px-1.5 py-0.5 rounded text-xs font-mono ${theme === 'dark' ? 'bg-gray-800 text-green-400' : 'bg-gray-100 text-green-600'}`}>{cp}</code>);
+              } else if (cp) {
+                parts.push(cp);
+              }
+            });
+          }
+        });
+        
+        if (parts.length > 0) {
+          elements.push(<div key={currentIndex++} className="my-1">{parts}</div>);
+          continue;
         }
       }
-      return <span key={idx} className="whitespace-pre-wrap">{part}</span>;
-    });
+      
+      // Empty line
+      if (!line.trim()) {
+        elements.push(<div key={currentIndex++} className="h-2" />);
+        continue;
+      }
+      
+      // Regular text
+      elements.push(<div key={currentIndex++} className="my-1">{line}</div>);
+    }
+    
+    return <div className="space-y-1">{elements}</div>;
   };
 
   return (

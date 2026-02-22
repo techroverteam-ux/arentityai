@@ -158,28 +158,27 @@ router.post('/chat', async (req: Request, res: Response) => {
       res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
 
-    sendEvent('progress', { message: '🤖 **AREntity AI analyzing...**' });
+    sendEvent('progress', { message: 'AREntity AI analyzing...' });
 
-    // Detect greetings - use LLM for dynamic response
-    const greetingPatterns = /^(hi|hello|hey)$/i;
+    // Detect greetings - respond asking what they want to do
+    const greetingPatterns = /^(hi|hello|hey|good morning|good evening|good afternoon)$/i;
     const isGreeting = greetingPatterns.test(message.trim());
 
     if (isGreeting) {
-      const projectPath = process.env.PROJECT_PATH || './';
-      const projectName = projectPath.split('/').filter(Boolean).pop() || 'your project';
-      
+      const response = `Hello! 👋 What would you like me to help you with today?`;
+      sendEvent('complete', { response, followUpSuggestions: [] });
+      res.end();
+      return;
+    }
+
+    // Check if this is a casual conversation (no analysis needed)
+    const casualPatterns = /^(how are you|what's up|thanks|thank you|ok|okay|cool|nice|great|awesome)$/i;
+    const isCasual = casualPatterns.test(message.trim());
+    
+    if (isCasual) {
       const llmProvider = getLLMProvider();
-      const greetingPrompt = `You are AREntity AI, a helpful code assistant. The user said "${message}" while working on the "${projectName}" project.
-
-Respond with a friendly greeting that:
-1. Greets them warmly
-2. Mentions you can help with their ${projectName} project
-3. Lists 4-5 specific things you can help with (like: setup, features, debugging, understanding code, customization)
-4. Invites them to ask questions
-
-Keep it concise and friendly. Use emojis sparingly.`;
-      
-      const response = await llmProvider.generateResponse(greetingPrompt);
+      const casualPrompt = `You are AREntity AI. The user said: "${message}". Respond briefly and friendly (1-2 sentences). Don't analyze code or mention features unless asked.`;
+      const response = await llmProvider.generateResponse(casualPrompt);
       sendEvent('complete', { response, followUpSuggestions: [] });
       res.end();
       return;
@@ -188,7 +187,23 @@ Keep it concise and friendly. Use emojis sparingly.`;
     // Extract folder paths from message and attachments
     const folderMatches = message.match(/\/[^\s]+/g) || [];
     const folderAttachments = (attachments || []).filter((a: any) => a.type === 'folder').map((a: any) => a.path);
-    const allMentions = [...(mentions || []), ...folderMatches, ...folderAttachments];
+    
+    // Extract folder from mentions (when user types @../backend, mentions contains file paths from that folder)
+    const mentionFolders: string[] = [];
+    if (mentions && mentions.length > 0) {
+      // Get unique folder paths from file mentions
+      const uniqueFolders = new Set<string>();
+      mentions.forEach((mention: string) => {
+        // Extract folder path from file path (e.g., ../backend/src/file.ts -> ../backend)
+        const folderMatch = mention.match(/^(\.\.\/[^\/]+)/);
+        if (folderMatch) {
+          uniqueFolders.add(folderMatch[1]);
+        }
+      });
+      mentionFolders.push(...Array.from(uniqueFolders));
+    }
+    
+    const allMentions = [...mentionFolders, ...folderMatches, ...folderAttachments];
 
     // Check if user is requesting to analyze a new folder/workspace
     if (allMentions.length > 0) {
@@ -203,44 +218,54 @@ Keep it concise and friendly. Use emojis sparingly.`;
         });
         
         // Wait for user approval (frontend will handle this)
-        sendEvent('progress', { message: '⏳ **Waiting for permission...**' });
+      sendEvent('progress', { message: 'Waiting for permission...' });
         // In production, implement actual permission flow
       }
     }
 
     // Load mentioned folders
     if (allMentions.length > 0) {
-      sendEvent('progress', { message: `📂 **AREntity loading folders:** ${allMentions.length} path(s)` });
+      sendEvent('progress', { message: `AREntity loading folders: ${allMentions.length} path(s)` });
       for (const mention of allMentions) {
-        if (mention.startsWith('/')) {
-          try {
-            sendEvent('progress', { message: `  🔍 Scanning ${mention}...` });
-            const mentionedChunks = projectLoader.loadProject(mention);
-            projectChunks = [...projectChunks, ...mentionedChunks];
-            sendEvent('progress', { message: `  ✅ Loaded ${mention} (${mentionedChunks.length} files)` });
-          } catch (error: any) {
-            if (error.message.includes('Access denied')) {
-              sendEvent('progress', { message: `  ❌ Permission denied: ${mention}` });
-            } else {
-              sendEvent('progress', { message: `  ⚠️ Failed to load ${mention}` });
-            }
-          }
+        try {
+          const path = require('path');
+          // Resolve relative to backend directory
+          const backendDir = path.resolve(__dirname, '../../');
+          const resolvedPath = path.resolve(backendDir, mention);
+          sendEvent('progress', { message: `Scanning ${mention}...` });
+          const mentionedChunks = projectLoader.loadProject(resolvedPath);
+          projectChunks = [...projectChunks, ...mentionedChunks];
+          sendEvent('progress', { message: `Loaded ${mention} (${mentionedChunks.length} files)` });
+        } catch (error: any) {
+          sendEvent('progress', { message: `Failed to load ${mention}: ${error.message}` });
         }
       }
     }
 
     if (projectChunks.length === 0) {
-      sendEvent('progress', { message: '📂 **AREntity scanning codebase...**' });
-      const projectPath = process.env.PROJECT_PATH || './';
-      projectChunks = projectLoader.loadProject(projectPath);
+      const needsAnalysis = /analyze|scan|check|review|inspect|impact|security|vulnerabilit|sbom|dependencies|issues|find|detect/i.test(message);
+      
+      if (needsAnalysis) {
+        const response = `📂 **Please specify the project directory to analyze**\n\nYou can:\n1. Type the full path: \`/path/to/your/project\`\n2. Use @ mention: Type \`@\` and select a folder\n3. Add path from Context menu (folder icon)\n\nExample: \`Analyze /Users/yourname/projects/myapp\``;
+        sendEvent('complete', { response, followUpSuggestions: [] });
+        res.end();
+        return;
+      }
+      
+      const llmProvider = getLLMProvider();
+      const simplePrompt = `You are AREntity AI. Answer this question briefly: "${message}". Don't analyze code unless specifically asked.`;
+      const response = await llmProvider.generateResponse(simplePrompt);
+      sendEvent('complete', { response, followUpSuggestions: [] });
+      res.end();
+      return;
     }
 
-    sendEvent('progress', { message: `✅ **AREntity indexed ${projectChunks.length} files**` });
+    sendEvent('progress', { message: `AREntity indexed ${projectChunks.length} files` });
 
-    sendEvent('progress', { message: '🔎 **AREntity retrieving context...**' });
+    sendEvent('progress', { message: 'AREntity retrieving context...' });
     const relevantChunks = ragService.retrieveRelevantChunks(projectChunks, message, 8);
     
-    sendEvent('progress', { message: `📝 **Found ${relevantChunks.length} relevant files:**` });
+    sendEvent('progress', { message: `Found ${relevantChunks.length} relevant files:` });
     relevantChunks.forEach((chunk, idx) => {
       sendEvent('progress', { message: `  ${idx + 1}. ${chunk.filePath} (${chunk.lines})` });
     });
@@ -252,21 +277,21 @@ Keep it concise and friendly. Use emojis sparingly.`;
     const needsSBOM = sbomKeywords.test(message) || role === 'Developer';
     
     if (needsSBOM) {
-      sendEvent('progress', { message: '📦 **Running SBOM analysis...**' });
+      sendEvent('progress', { message: 'Running SBOM analysis...' });
       try {
         const projectPath = process.env.PROJECT_PATH || './';
         const sbomReport = await sbomService.analyzeSBOM(projectPath);
         
-        sendEvent('progress', { message: `✅ **Scanned ${sbomReport.summary.total} dependencies**` });
+        sendEvent('progress', { message: `Scanned ${sbomReport.summary.total} dependencies` });
         
         if (sbomReport.summary.vulnerable > 0) {
-          sendEvent('progress', { message: `🔴 **Found ${sbomReport.summary.vulnerable} vulnerabilities!**` });
+          sendEvent('progress', { message: `Found ${sbomReport.summary.vulnerable} vulnerabilities!` });
         }
         
         const sbomContext = sbomService.formatReport(sbomReport);
         context += `\n\n${sbomContext}`;
       } catch (error) {
-        sendEvent('progress', { message: '⚠️ **SBOM scan skipped**' });
+        sendEvent('progress', { message: 'SBOM scan skipped' });
       }
     }
 
@@ -275,7 +300,7 @@ Keep it concise and friendly. Use emojis sparingly.`;
       const { userContexts } = await import('./upload');
       const userContext = userContexts.get(username);
       if (userContext?.userStory) {
-        sendEvent('progress', { message: '📄 **AREntity loading user story**' });
+        sendEvent('progress', { message: `Analyzing user story as ${role || 'Developer'}` });
         context = `USER STORY DOCUMENT:\n${userContext.userStory.content}\n\n` + context;
       }
       if (userContext) {
@@ -299,7 +324,7 @@ Keep it concise and friendly. Use emojis sparingly.`;
     const roleContext = role ? `\n\nUSER ROLE: ${role}\nProvide output specifically tailored for ${role} role.` : '';
 
     // SECURITY: Sanitize context before sending to LLM
-    sendEvent('progress', { message: '🔒 **Sanitizing sensitive data...**' });
+    sendEvent('progress', { message: 'Sanitizing sensitive data...' });
     const securityResult = SecurityService.sanitizeContext(context);
     context = securityResult.sanitized;
     
@@ -315,11 +340,16 @@ Keep it concise and friendly. Use emojis sparingly.`;
       });
     }
 
-    // Select optimized prompt based on role
-    let systemPrompt = DEVELOPER_PROMPT;
-    if (role === 'QA') systemPrompt = QA_PROMPT;
-    else if (role === 'Manager') systemPrompt = MANAGER_PROMPT;
-    else if (role === 'Business') systemPrompt = BUSINESS_PROMPT;
+    // Select optimized prompt based on user's actual role (not content-based detection)
+    let systemPrompt = DEVELOPER_PROMPT; // Default to developer
+    
+    if (role) {
+      // Use the role from the request (user's logged-in role)
+      if (role === 'QA' || role === 'QA/QC') systemPrompt = QA_PROMPT;
+      else if (role === 'Manager') systemPrompt = MANAGER_PROMPT;
+      else if (role === 'Business') systemPrompt = BUSINESS_PROMPT;
+      else if (role === 'Developer') systemPrompt = DEVELOPER_PROMPT;
+    }
 
     const finalPrompt = `${systemPrompt}${roleContext}
 
@@ -329,15 +359,15 @@ ${context}
 USER QUESTION:
 ${message}`;
 
-    sendEvent('progress', { message: '⚡ **AREntity generating response...**' });
+    sendEvent('progress', { message: 'AREntity generating response...' });
 
     const llmProvider = getLLMProvider();
     
     // Stream response token by token
-    sendEvent('progress', { message: '💬 **Analyzing code...**' });
+    sendEvent('progress', { message: 'Analyzing code...' });
     const response = await llmProvider.generateResponse(finalPrompt);
     
-    sendEvent('progress', { message: '✅ **AREntity analysis complete**' });
+    sendEvent('progress', { message: 'AREntity analysis complete' });
     
     sendEvent('complete', { response, followUpSuggestions: [] });
     res.end();

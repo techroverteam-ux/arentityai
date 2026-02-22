@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, LogOut, Trash2 } from 'lucide-react';
+import { Plus, LogOut, Trash2, Play } from 'lucide-react';
 import DeleteConfirmModal from './DeleteConfirmModal';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -18,6 +18,7 @@ interface ChatSidebarProps {
   onNewChat: () => void;
   onLogout: () => void;
   onDeleteSession: (sessionId: string) => void;
+  onStartDemo?: () => void;
 }
 
 export default function ChatSidebar({
@@ -28,7 +29,8 @@ export default function ChatSidebar({
   onSessionSelect,
   onNewChat,
   onLogout,
-  onDeleteSession
+  onDeleteSession,
+  onStartDemo
 }: ChatSidebarProps) {
   const { theme } = useTheme();
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; sessionId: string; title: string }>({ 
@@ -63,6 +65,14 @@ export default function ChatSidebar({
       <button onClick={onNewChat} className="mx-3 mt-3 px-3 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg text-sm flex items-center justify-center gap-2 font-medium shadow-lg">
         <Plus size={16} /> New Chat
       </button>
+
+      {onStartDemo && (
+        <button onClick={onStartDemo} className={`mx-3 mt-2 px-3 py-2 rounded-lg text-sm flex items-center justify-center gap-2 font-medium ${
+          theme === 'dark' ? 'bg-green-500/10 hover:bg-green-500/20 text-green-400' : 'bg-green-50 hover:bg-green-100 text-green-600'
+        }`}>
+          <Play size={16} /> Demo Mode
+        </button>
+      )}
 
       <div className="flex-1 overflow-y-auto px-2 mt-2">
         {sessions.map((session) => (
