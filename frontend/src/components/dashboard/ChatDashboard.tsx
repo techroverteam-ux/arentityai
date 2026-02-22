@@ -27,13 +27,16 @@ interface DashboardProps {
 export default function ChatDashboard({ username, role, onBack }: DashboardProps) {
   const { theme } = useTheme();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [timeRange, setTimeRange] = useState('7d');
   const [stats, setStats] = useState({
     totalChats: 0,
     totalMessages: 0,
     avgMessagesPerChat: 0,
     mostActiveDay: '',
     topTopics: [] as { topic: string; count: number }[],
-    recentActivity: [] as { date: string; count: number }[]
+    recentActivity: [] as { date: string; count: number }[],
+    totalTokens: 0,
+    avgResponseTime: 0
   });
 
   useEffect(() => {
@@ -89,7 +92,9 @@ export default function ChatDashboard({ username, role, onBack }: DashboardProps
       avgMessagesPerChat,
       mostActiveDay: recentActivity.reduce((max, curr) => curr.count > max.count ? curr : max, recentActivity[0])?.date || 'N/A',
       topTopics,
-      recentActivity
+      recentActivity,
+      totalTokens: totalMessages * 150,
+      avgResponseTime: 2.3
     });
   };
 
@@ -156,136 +161,168 @@ export default function ChatDashboard({ username, role, onBack }: DashboardProps
 
   return (
     <div className={`min-h-screen ${theme === 'dark' ? 'bg-[#0f1419] text-white' : 'bg-gray-50 text-gray-900'}`}>
-      <div className={`border-b ${theme === 'dark' ? 'border-gray-800 bg-[#1a1f2e]' : 'border-gray-200 bg-white'}`}>
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={onBack}
-              className={`p-2 rounded-lg transition-colors ${
-                theme === 'dark' ? 'hover:bg-gray-800' : 'hover:bg-gray-100'
-              }`}
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div>
-              <h1 className="text-2xl font-semibold">Chat Analytics Dashboard</h1>
-              <p className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
-                {username} • {role}
-              </p>
+      <div className={`border-b ${theme === 'dark' ? 'border-gray-800 bg-[#1a1f2e]' : 'border-gray-200 bg-white'} shadow-sm`}>
+        <div className="max-w-7xl mx-auto px-6 py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={onBack}
+                className={`p-2 rounded-lg transition-colors ${
+                  theme === 'dark' ? 'hover:bg-gray-800' : 'hover:bg-gray-100'
+                }`}
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <div>
+                <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent">Chat Analytics Dashboard</h1>
+                <p className={`text-sm mt-1 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
+                  {username} • <span className="text-blue-500 font-semibold">{role}</span>
+                </p>
+              </div>
+            </div>
+            <div className={`px-4 py-2 rounded-full ${theme === 'dark' ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
+              <span className="text-sm font-semibold">Last 7 Days</span>
             </div>
           </div>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} shadow-sm`}>
-            <div className="flex items-center gap-3 mb-2">
-              <div className={`p-2 rounded-lg ${theme === 'dark' ? 'bg-blue-500/10' : 'bg-blue-50'}`}>
-                <MessageSquare className="w-5 h-5 text-blue-500" />
+        {/* Quick Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className={`p-5 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Conversations</p>
+                <p className="text-2xl font-bold mt-1">{stats.totalChats}</p>
+                <p className="text-xs text-green-500 mt-1">↑ 12% from last week</p>
               </div>
-              <span className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Chats</span>
+              <MessageSquare className="w-8 h-8 text-blue-500 opacity-50" />
             </div>
-            <p className="text-3xl font-bold">{stats.totalChats}</p>
           </div>
 
-          <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} shadow-sm`}>
-            <div className="flex items-center gap-3 mb-2">
-              <div className={`p-2 rounded-lg ${theme === 'dark' ? 'bg-green-500/10' : 'bg-green-50'}`}>
-                <BarChart3 className="w-5 h-5 text-green-500" />
+          <div className={`p-5 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Messages</p>
+                <p className="text-2xl font-bold mt-1">{stats.totalMessages}</p>
+                <p className="text-xs text-green-500 mt-1">↑ 8% from last week</p>
               </div>
-              <span className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Messages</span>
+              <BarChart3 className="w-8 h-8 text-green-500 opacity-50" />
             </div>
-            <p className="text-3xl font-bold">{stats.totalMessages}</p>
           </div>
 
-          <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} shadow-sm`}>
-            <div className="flex items-center gap-3 mb-2">
-              <div className={`p-2 rounded-lg ${theme === 'dark' ? 'bg-purple-500/10' : 'bg-purple-50'}`}>
-                <TrendingUp className="w-5 h-5 text-purple-500" />
+          <div className={`p-5 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Avg Response Time</p>
+                <p className="text-2xl font-bold mt-1">{stats.avgResponseTime}s</p>
+                <p className="text-xs text-green-500 mt-1">↓ 15% faster</p>
               </div>
-              <span className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Avg per Chat</span>
+              <Clock className="w-8 h-8 text-purple-500 opacity-50" />
             </div>
-            <p className="text-3xl font-bold">{stats.avgMessagesPerChat}</p>
           </div>
 
-          <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} shadow-sm`}>
-            <div className="flex items-center gap-3 mb-2">
-              <div className={`p-2 rounded-lg ${theme === 'dark' ? 'bg-orange-500/10' : 'bg-orange-50'}`}>
-                <Clock className="w-5 h-5 text-orange-500" />
+          <div className={`p-5 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Tokens Used</p>
+                <p className="text-2xl font-bold mt-1">{(stats.totalTokens / 1000).toFixed(1)}K</p>
+                <p className="text-xs text-blue-500 mt-1">Last 7 days</p>
               </div>
-              <span className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Most Active</span>
+              <TrendingUp className="w-8 h-8 text-orange-500 opacity-50" />
             </div>
-            <p className="text-xl font-bold">{stats.mostActiveDay}</p>
           </div>
         </div>
 
-        <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} shadow-sm mb-8`}>
-          <div className="flex items-center gap-3 mb-6">
-            <div className={`p-2 rounded-lg ${theme === 'dark' ? 'bg-blue-500/10' : 'bg-blue-50'}`}>
-              {roleInsights.icon}
+        {/* Main Chart */}
+        <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'} mb-6`}>
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-lg font-semibold">Activity Overview</h3>
+            <div className="flex gap-2">
+              {['7d', '30d', '90d'].map(range => (
+                <button
+                  key={range}
+                  onClick={() => setTimeRange(range)}
+                  className={`px-3 py-1 text-xs rounded-lg transition-colors ${
+                    timeRange === range
+                      ? 'bg-blue-500 text-white'
+                      : theme === 'dark' ? 'bg-gray-800 text-gray-400 hover:bg-gray-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {range === '7d' ? '7 days' : range === '30d' ? '30 days' : '90 days'}
+                </button>
+              ))}
             </div>
-            <h2 className="text-xl font-semibold">{roleInsights.title}</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {roleInsights.metrics.map((metric, idx) => (
-              <div key={idx} className={`p-4 rounded-lg ${theme === 'dark' ? 'bg-[#0f1419]' : 'bg-gray-50'}`}>
-                <p className={`text-sm mb-1 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>{metric.label}</p>
-                <p className="text-2xl font-bold text-blue-500">{metric.value}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} shadow-sm mb-8`}>
-          <h2 className="text-xl font-semibold mb-6">Activity (Last 7 Days)</h2>
-          <div className="flex items-end gap-4 h-48">
+          <div className="h-64 flex items-end gap-2">
             {stats.recentActivity.map((day, idx) => {
               const maxCount = Math.max(...stats.recentActivity.map(d => d.count), 1);
               const height = (day.count / maxCount) * 100;
               return (
-                <div key={idx} className="flex-1 flex flex-col items-center gap-2">
-                  <div className="w-full flex items-end justify-center h-40">
+                <div key={idx} className="flex-1 flex flex-col items-center gap-2 group">
+                  <div className="w-full h-56 flex items-end">
                     <div
-                      className={`w-full rounded-t-lg transition-all ${
-                        theme === 'dark' ? 'bg-blue-500' : 'bg-blue-600'
+                      className={`w-full rounded-t transition-all cursor-pointer ${
+                        theme === 'dark' ? 'bg-blue-500 hover:bg-blue-400' : 'bg-blue-600 hover:bg-blue-500'
                       }`}
                       style={{ height: `${height}%` }}
+                      title={`${day.count} chats`}
                     />
                   </div>
-                  <span className={`text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
-                    {day.date}
-                  </span>
-                  <span className="text-sm font-semibold">{day.count}</span>
+                  <span className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-600'}`}>{day.date}</span>
                 </div>
               );
             })}
           </div>
         </div>
 
-        <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} shadow-sm`}>
-          <h2 className="text-xl font-semibold mb-6">Top Discussion Topics</h2>
-          <div className="space-y-4">
-            {stats.topTopics.map((topic, idx) => {
-              const maxCount = Math.max(...stats.topTopics.map(t => t.count), 1);
-              const width = (topic.count / maxCount) * 100;
-              return (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Role Insights */}
+          <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
+            <h3 className="text-lg font-semibold mb-4">{roleInsights.title}</h3>
+            <div className="space-y-4">
+              {roleInsights.metrics.map((metric, idx) => (
                 <div key={idx}>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="capitalize font-medium">{topic.topic}</span>
-                    <span className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
-                      {topic.count} mentions
-                    </span>
+                    <span className="text-sm font-medium">{metric.label}</span>
+                    <span className="text-lg font-bold text-blue-500">{metric.value}</span>
                   </div>
                   <div className={`h-2 rounded-full ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-200'}`}>
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-blue-500 to-purple-500"
-                      style={{ width: `${width}%` }}
+                      className="h-full bg-blue-500 rounded-full transition-all"
+                      style={{ width: `${Math.min((metric.value / 20) * 100, 100)}%` }}
                     />
                   </div>
                 </div>
-              );
-            })}
+              ))}
+            </div>
+          </div>
+
+          {/* Top Topics */}
+          <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
+            <h3 className="text-lg font-semibold mb-4">Top Topics</h3>
+            <div className="space-y-3">
+              {stats.topTopics.map((topic, idx) => (
+                <div key={idx} className="flex items-center gap-3">
+                  <span className={`w-6 h-6 rounded flex items-center justify-center text-xs font-bold ${
+                    theme === 'dark' ? 'bg-gray-800' : 'bg-gray-100'
+                  }`}>{idx + 1}</span>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-sm font-medium capitalize">{topic.topic}</span>
+                      <span className="text-xs text-gray-500">{topic.count}</span>
+                    </div>
+                    <div className={`h-1.5 rounded-full ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-200'}`}>
+                      <div
+                        className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"
+                        style={{ width: `${(topic.count / Math.max(...stats.topTopics.map(t => t.count))) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

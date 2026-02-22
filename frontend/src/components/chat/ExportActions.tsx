@@ -29,7 +29,7 @@ export default function ExportActions({ content, messageId }: ExportActionsProps
       a.click();
       setShowExport(false);
     } catch (error) {
-      alert('Export failed');
+      console.error('Export failed');
     } finally {
       setLoading(false);
     }

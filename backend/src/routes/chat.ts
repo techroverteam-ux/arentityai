@@ -158,8 +158,6 @@ router.post('/chat', async (req: Request, res: Response) => {
       res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
 
-    sendEvent('progress', { message: 'AREntity AI analyzing...' });
-
     // Detect greetings - respond asking what they want to do
     const greetingPatterns = /^(hi|hello|hey|good morning|good evening|good afternoon)$/i;
     const isGreeting = greetingPatterns.test(message.trim());
@@ -170,6 +168,8 @@ router.post('/chat', async (req: Request, res: Response) => {
       res.end();
       return;
     }
+
+    sendEvent('progress', { message: 'AREntity AI analyzing...' });
 
     // Check if this is a casual conversation (no analysis needed)
     const casualPatterns = /^(how are you|what's up|thanks|thank you|ok|okay|cool|nice|great|awesome)$/i;
@@ -205,27 +205,13 @@ router.post('/chat', async (req: Request, res: Response) => {
     
     const allMentions = [...mentionFolders, ...folderMatches, ...folderAttachments];
 
-    // Check if user is requesting to analyze a new folder/workspace
+    // IMPORTANT: Clear previous project chunks when new folders are attached
+    // This ensures we analyze ONLY the attached project, not mixed with previous ones
+    let currentProjectChunks: any[] = [];
+    
     if (allMentions.length > 0) {
-      const projectPath = process.env.PROJECT_PATH || './';
-      const needsPermission = allMentions.some(path => !path.startsWith(projectPath));
+      sendEvent('progress', { message: `AREntity loading project: ${allMentions.join(', ')}` });
       
-      if (needsPermission) {
-        sendEvent('permission', { 
-          type: 'folder',
-          paths: allMentions,
-          message: `🔐 AREntity AI wants to access folders outside your project:`
-        });
-        
-        // Wait for user approval (frontend will handle this)
-      sendEvent('progress', { message: 'Waiting for permission...' });
-        // In production, implement actual permission flow
-      }
-    }
-
-    // Load mentioned folders
-    if (allMentions.length > 0) {
-      sendEvent('progress', { message: `AREntity loading folders: ${allMentions.length} path(s)` });
       for (const mention of allMentions) {
         try {
           const path = require('path');
@@ -234,19 +220,54 @@ router.post('/chat', async (req: Request, res: Response) => {
           const resolvedPath = path.resolve(backendDir, mention);
           sendEvent('progress', { message: `Scanning ${mention}...` });
           const mentionedChunks = projectLoader.loadProject(resolvedPath);
-          projectChunks = [...projectChunks, ...mentionedChunks];
+          currentProjectChunks = [...currentProjectChunks, ...mentionedChunks];
           sendEvent('progress', { message: `Loaded ${mention} (${mentionedChunks.length} files)` });
         } catch (error: any) {
           sendEvent('progress', { message: `Failed to load ${mention}: ${error.message}` });
         }
       }
+    } else {
+      // No new folders attached, use existing project chunks
+      currentProjectChunks = projectChunks;
     }
 
-    if (projectChunks.length === 0) {
-      const needsAnalysis = /analyze|scan|check|review|inspect|impact|security|vulnerabilit|sbom|dependencies|issues|find|detect/i.test(message);
+    if (currentProjectChunks.length === 0) {
+      // Check if user just wants to read a document (not analyze code)
+      const isDocumentRead = /read|show|display|content|what is|tell me about/i.test(message) && !(/analyze|impact|scan|check|review|inspect|security|vulnerabilit|sbom|dependencies/i.test(message));
       
-      if (needsAnalysis) {
-        const response = `📂 **Please specify the project directory to analyze**\n\nYou can:\n1. Type the full path: \`/path/to/your/project\`\n2. Use @ mention: Type \`@\` and select a folder\n3. Add path from Context menu (folder icon)\n\nExample: \`Analyze /Users/yourname/projects/myapp\``;
+      if (isDocumentRead && attachments && attachments.some((a: any) => a.name.endsWith('.docx') || a.name.endsWith('.doc'))) {
+        // User wants to read document only, no project needed
+        sendEvent('progress', { message: 'Reading document...' });
+        let documentContent = '';
+        
+        for (const att of attachments.filter((a: any) => a.name.endsWith('.docx') || a.name.endsWith('.doc'))) {
+          try {
+            const mammoth = require('mammoth');
+            const path = require('path');
+            const backendDir = path.resolve(__dirname, '../../');
+            const filePath = path.resolve(backendDir, 'uploads', att.name);
+            const result = await mammoth.extractRawText({ path: filePath });
+            documentContent += `\n\nDocument: ${att.name}\n${result.value}\n`;
+          } catch (error: any) {
+            documentContent += `\n\nCould not read ${att.name}: ${error.message}`;
+          }
+        }
+        
+        const llmProvider = getLLMProvider();
+        const prompt = `User asked: "${message}"\n\nDocument content:${documentContent}\n\nProvide a clear summary of the main content.`;
+        const response = await llmProvider.generateResponse(prompt);
+        sendEvent('complete', { response, followUpSuggestions: [] });
+        res.end();
+        return;
+      }
+      
+      const needsAnalysis = /analyze|scan|check|review|inspect|impact|security|vulnerabilit|sbom|dependencies|issues|detect/i.test(message);
+      
+      // Check if user has uploaded a user story but no project folder
+      const hasUserStory = username && (await import('./upload')).userContexts.get(username)?.userStory;
+      
+      if (needsAnalysis || hasUserStory) {
+        const response = `📂 **Please attach the project folder to analyze**\n\nYou have uploaded a user story, but I need the project codebase to analyze its impact.\n\nPlease:\n1. Click the 📁 folder icon below\n2. Enter the project path (e.g., \`../EloraCraftingArts\`)\n3. Or browse and select your project folder\n\nThen I can analyze the user story impact on your project!`;
         sendEvent('complete', { response, followUpSuggestions: [] });
         res.end();
         return;
@@ -260,10 +281,10 @@ router.post('/chat', async (req: Request, res: Response) => {
       return;
     }
 
-    sendEvent('progress', { message: `AREntity indexed ${projectChunks.length} files` });
+    sendEvent('progress', { message: `AREntity indexed ${currentProjectChunks.length} files from attached project` });
 
     sendEvent('progress', { message: 'AREntity retrieving context...' });
-    const relevantChunks = ragService.retrieveRelevantChunks(projectChunks, message, 8);
+    const relevantChunks = ragService.retrieveRelevantChunks(currentProjectChunks, message, 8);
     
     sendEvent('progress', { message: `Found ${relevantChunks.length} relevant files:` });
     relevantChunks.forEach((chunk, idx) => {
@@ -276,11 +297,14 @@ router.post('/chat', async (req: Request, res: Response) => {
     const sbomKeywords = /\b(dependencies|packages|sbom|vulnerabilities|cve|outdated|security scan|npm audit)\b/i;
     const needsSBOM = sbomKeywords.test(message) || role === 'Developer';
     
-    if (needsSBOM) {
-      sendEvent('progress', { message: 'Running SBOM analysis...' });
+    if (needsSBOM && allMentions.length > 0) {
+      sendEvent('progress', { message: 'Running SBOM analysis on attached project...' });
       try {
-        const projectPath = process.env.PROJECT_PATH || './';
-        const sbomReport = await sbomService.analyzeSBOM(projectPath);
+        // Use the first attached folder for SBOM analysis
+        const path = require('path');
+        const backendDir = path.resolve(__dirname, '../../');
+        const sbomPath = path.resolve(backendDir, allMentions[0]);
+        const sbomReport = await sbomService.analyzeSBOM(sbomPath);
         
         sendEvent('progress', { message: `Scanned ${sbomReport.summary.total} dependencies` });
         
@@ -300,8 +324,15 @@ router.post('/chat', async (req: Request, res: Response) => {
       const { userContexts } = await import('./upload');
       const userContext = userContexts.get(username);
       if (userContext?.userStory) {
-        sendEvent('progress', { message: `Analyzing user story as ${role || 'Developer'}` });
-        context = `USER STORY DOCUMENT:\n${userContext.userStory.content}\n\n` + context;
+        sendEvent('progress', { message: `Analyzing user story impact on attached project as ${role || 'Developer'}` });
+        context = `USER STORY TO ANALYZE:
+${userContext.userStory.content}
+
+PROJECT CODEBASE TO ANALYZE IMPACT ON:
+` + context;
+        
+        // Add specific instruction for impact analysis
+        context += `\n\nINSTRUCTIONS: Analyze the above user story and identify its impact on the provided project codebase. List all affected files, components, APIs, database models, and provide specific recommendations.`;
       }
       if (userContext) {
         if (userContext.paths.length > 0) {
@@ -317,7 +348,25 @@ router.post('/chat', async (req: Request, res: Response) => {
     if (attachments && attachments.length > 0) {
       const fileAttachments = attachments.filter((a: any) => a.type === 'file' || a.type === 'image');
       if (fileAttachments.length > 0) {
-        context += `\n\nATTACHED FILES:\n${fileAttachments.map((a: any) => a.name).join('\n')}`;
+        sendEvent('progress', { message: `Reading attached files...` });
+        
+        for (const att of fileAttachments) {
+          if (att.name.endsWith('.docx') || att.name.endsWith('.doc')) {
+            try {
+              const mammoth = require('mammoth');
+              const path = require('path');
+              const backendDir = path.resolve(__dirname, '../../');
+              const filePath = path.resolve(backendDir, att.path);
+              const result = await mammoth.extractRawText({ path: filePath });
+              context += `\n\nATTACHED DOCUMENT (${att.name}):\n${result.value}\n`;
+              sendEvent('progress', { message: `Read document: ${att.name}` });
+            } catch (error: any) {
+              sendEvent('progress', { message: `Could not read ${att.name}: ${error.message}` });
+            }
+          } else {
+            context += `\n\nATTACHED FILE: ${att.name}`;
+          }
+        }
       }
     }
 

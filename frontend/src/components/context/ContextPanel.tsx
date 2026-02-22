@@ -1,7 +1,6 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import PathManager from './PathManager';
-import UserStoryUpload from './UserStoryUpload';
 import CodeLibrary from '../library/CodeLibrary';
 import ComplianceDashboard from '../compliance/ComplianceDashboard';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -31,7 +30,6 @@ export default function ContextPanel({ isOpen, onClose, username }: ContextPanel
         </button>
       </div>
       <div className="p-4 space-y-6 overflow-y-auto">
-        <UserStoryUpload username={username} />
         <CodeLibrary />
         <ComplianceDashboard username={username} />
         <PathManager username={username} />

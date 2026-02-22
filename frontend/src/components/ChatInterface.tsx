@@ -191,14 +191,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
             const data = JSON.parse(dataMatch[1]);
 
             if (event === 'progress') {
-              const progressMessage: Message = {
-                id: `progress-${Date.now()}-${Math.random()}`,
-                role: 'assistant',
-                content: data.message,
-                timestamp: Date.now()
-              };
-              currentMessages = [...currentMessages, progressMessage];
-              setMessages(currentMessages);
+              setStreamingContent(prev => prev + '\n' + data.message);
             } else if (event === 'complete') {
               const assistantMessage: Message = {
                 id: (Date.now() + 1).toString(),
