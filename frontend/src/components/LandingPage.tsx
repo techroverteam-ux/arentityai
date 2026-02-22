@@ -1442,7 +1442,7 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
             <div className="md:col-span-2">
               <div className="flex items-center gap-4 mb-4">
                 <div className="w-12 h-12 bg-gradient-to-br from-blue-500 via-purple-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
-                  <span className="text-white font-black text-xl">AR</span>
+                  <Shield className="w-6 h-6 text-white" />
                 </div>
                 <div>
                   <span className="text-2xl font-black bg-gradient-to-r from-blue-500 via-purple-600 to-indigo-600 bg-clip-text text-transparent">
@@ -1451,15 +1451,22 @@ export default function LandingPage({ onEnterChat }: { onEnterChat: () => void }
                   <div className={`text-xs font-semibold ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>SDLC Governance Platform</div>
                 </div>
               </div>
-              <p className={`text-sm leading-relaxed mb-4 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
+              <p className={`text-sm leading-relaxed mb-6 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
                 Transform your software development lifecycle with AI-powered governance, impact intelligence, and role-based insights. Built for enterprises that demand transparency, compliance, and control.
               </p>
               <div className="flex gap-3">
-                {['🔗', '💼', '📧', '🐦'].map((icon, i) => (
-                  <button key={i} className={`w-10 h-10 rounded-lg flex items-center justify-center text-xl transition-all transform hover:scale-110 ${theme === 'dark' ? 'bg-gray-800 hover:bg-gray-700' : 'bg-gray-100 hover:bg-gray-200'}`}>
-                    {icon}
-                  </button>
-                ))}
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer" className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all transform hover:scale-110 ${theme === 'dark' ? 'bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900'}`}>
+                  <Github className="w-5 h-5" />
+                </a>
+                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all transform hover:scale-110 ${theme === 'dark' ? 'bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900'}`}>
+                  <Linkedin className="w-5 h-5" />
+                </a>
+                <a href="mailto:contact@arentity.ai" className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all transform hover:scale-110 ${theme === 'dark' ? 'bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900'}`}>
+                  <Mail className="w-5 h-5" />
+                </a>
+                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all transform hover:scale-110 ${theme === 'dark' ? 'bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900'}`}>
+                  <Twitter className="w-5 h-5" />
+                </a>
               </div>
             </div>
 
