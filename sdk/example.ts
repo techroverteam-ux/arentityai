@@ -5,40 +5,34 @@ const client = new AREntityClient({
   apiUrl: 'http://localhost:3001'
 });
 
-// Example 1: Analyze code for security issues
-async function example1() {
-  const code = `
-    function login(username, password) {
-      const query = "SELECT * FROM users WHERE username='" + username + "'";
-      db.query(query);
+async function main() {
+  // Example 1: Analyze code
+  console.log('Analyzing code...');
+  const codeAnalysis = await client.analyzeCode(`
+    function calculateTotal(items) {
+      let total = 0;
+      for (let i = 0; i < items.length; i++) {
+        total += items[i].price;
+      }
+      return total;
     }
-  `;
-  
-  const result = await client.analyzeCode(code, {
-    role: 'Developer',
-    username: 'demo-user'
-  });
-  
-  console.log('Security Analysis:', result);
-}
+  `, { role: 'Developer', username: 'demo-user' });
+  console.log('Code Analysis:', codeAnalysis);
 
-// Example 2: Scan project for vulnerabilities
-async function example2() {
-  const report = await client.scanSecurity('../backend', 'demo-user');
-  console.log('Security Report:', report);
-}
+  // Example 2: Security scan
+  console.log('\nScanning for security issues...');
+  const securityScan = await client.scanSecurity('./src', 'demo-user');
+  console.log('Security Scan:', securityScan);
 
-// Example 3: Get SBOM analysis
-async function example3() {
-  const sbom = await client.analyzeSBOM('../backend', 'demo-user');
-  console.log('SBOM Report:', sbom);
-}
+  // Example 3: SBOM analysis
+  console.log('\nAnalyzing SBOM...');
+  const sbomAnalysis = await client.analyzeSBOM('./', 'demo-user');
+  console.log('SBOM Analysis:', sbomAnalysis);
 
-// Example 4: Get user metrics
-async function example4() {
+  // Example 4: Get metrics
+  console.log('\nFetching metrics...');
   const metrics = await client.getMetrics('demo-user');
-  console.log('User Metrics:', metrics);
+  console.log('Metrics:', metrics);
 }
 
-// Run examples
-example1();
+main().catch(console.error);

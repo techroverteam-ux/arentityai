@@ -4,7 +4,14 @@
   "description": "AREntity AI SDK - Enterprise code analysis",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
   "keywords": ["code-analysis", "sbom", "security", "enterprise"],
   "author": "AREntity Team",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
 }

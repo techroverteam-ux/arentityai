@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { BarChart3, MessageSquare, Clock, TrendingUp, FileText, Shield, Bug, Users, ArrowLeft } from 'lucide-react';
+import { BarChart3, MessageSquare, Clock, TrendingUp, FileText, Shield, Bug, Users, ArrowLeft, Trash2, Search } from 'lucide-react';
 
 interface ChatSession {
   id: string;
@@ -27,26 +27,55 @@ interface DashboardProps {
 export default function ChatDashboard({ username, role, onBack }: DashboardProps) {
   const { theme } = useTheme();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
-  const [timeRange, setTimeRange] = useState('7d');
+  const [filteredSessions, setFilteredSessions] = useState<ChatSession[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showChatList, setShowChatList] = useState(false);
   const [stats, setStats] = useState({
     totalChats: 0,
     totalMessages: 0,
     avgMessagesPerChat: 0,
-    mostActiveDay: '',
     topTopics: [] as { topic: string; count: number }[],
-    recentActivity: [] as { date: string; count: number }[],
-    totalTokens: 0,
-    avgResponseTime: 0
+    recentActivity: [] as { date: string; count: number }[]
   });
 
   useEffect(() => {
+    loadSessions();
+  }, [username]);
+
+  useEffect(() => {
+    const filtered = sessions.filter(s => 
+      s.title.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    setFilteredSessions(filtered);
+  }, [searchQuery, sessions]);
+
+  const loadSessions = () => {
     const stored = localStorage.getItem(`arentity_sessions_${username}`);
     if (stored) {
       const parsed: ChatSession[] = JSON.parse(stored);
       setSessions(parsed);
+      setFilteredSessions(parsed);
       calculateStats(parsed);
     }
-  }, [username]);
+  };
+
+  const deleteChat = (sessionId: string) => {
+    if (confirm('Are you sure you want to delete this chat?')) {
+      const updated = sessions.filter(s => s.id !== sessionId);
+      setSessions(updated);
+      localStorage.setItem(`arentity_sessions_${username}`, JSON.stringify(updated));
+      calculateStats(updated);
+    }
+  };
+
+  const deleteAllChats = () => {
+    if (confirm('Are you sure you want to delete ALL chats? This cannot be undone.')) {
+      setSessions([]);
+      setFilteredSessions([]);
+      localStorage.removeItem(`arentity_sessions_${username}`);
+      calculateStats([]);
+    }
+  };
 
   const calculateStats = (sessions: ChatSession[]) => {
     const totalChats = sessions.length;
@@ -90,74 +119,10 @@ export default function ChatDashboard({ username, role, onBack }: DashboardProps
       totalChats,
       totalMessages,
       avgMessagesPerChat,
-      mostActiveDay: recentActivity.reduce((max, curr) => curr.count > max.count ? curr : max, recentActivity[0])?.date || 'N/A',
       topTopics,
-      recentActivity,
-      totalTokens: totalMessages * 150,
-      avgResponseTime: 2.3
+      recentActivity
     });
   };
-
-  const getRoleInsights = () => {
-    const analyzeContent = (keyword: string) => {
-      return sessions.reduce((count, s) => {
-        return count + s.messages.filter(m => 
-          m.role === 'assistant' && m.content.toLowerCase().includes(keyword)
-        ).length;
-      }, 0);
-    };
-
-    switch (role) {
-      case 'Developer':
-        return {
-          icon: <FileText className="w-5 h-5" />,
-          title: 'Code Analysis Sessions',
-          metrics: [
-            { label: 'Security Scans', value: analyzeContent('security') + analyzeContent('vulnerability') },
-            { label: 'SBOM Analysis', value: analyzeContent('sbom') + analyzeContent('dependencies') },
-            { label: 'Impact Analysis', value: analyzeContent('impact') + analyzeContent('affected') }
-          ]
-        };
-      case 'QA':
-        return {
-          icon: <Bug className="w-5 h-5" />,
-          title: 'Test Case Generation',
-          metrics: [
-            { label: 'Test Cases Created', value: analyzeContent('test') + analyzeContent('<testcase') },
-            { label: 'Bug Analysis', value: analyzeContent('bug') + analyzeContent('defect') },
-            { label: 'Quality Checks', value: analyzeContent('quality') + analyzeContent('coverage') }
-          ]
-        };
-      case 'Manager':
-        return {
-          icon: <TrendingUp className="w-5 h-5" />,
-          title: 'Project Planning',
-          metrics: [
-            { label: 'Estimations', value: analyzeContent('estimate') + analyzeContent('man-hours') },
-            { label: 'Risk Analysis', value: analyzeContent('risk') + analyzeContent('complexity') },
-            { label: 'Sprint Planning', value: analyzeContent('sprint') + analyzeContent('story points') }
-          ]
-        };
-      case 'Business':
-        return {
-          icon: <Users className="w-5 h-5" />,
-          title: 'User Story Analysis',
-          metrics: [
-            { label: 'Stories Analyzed', value: analyzeContent('user story') + analyzeContent('requirement') },
-            { label: 'Requirements', value: analyzeContent('acceptance') + analyzeContent('criteria') },
-            { label: 'Business Value', value: analyzeContent('business') + analyzeContent('functional') }
-          ]
-        };
-      default:
-        return {
-          icon: <MessageSquare className="w-5 h-5" />,
-          title: 'General Analysis',
-          metrics: []
-        };
-    }
-  };
-
-  const roleInsights = getRoleInsights();
 
   return (
     <div className={`min-h-screen ${theme === 'dark' ? 'bg-[#0f1419] text-white' : 'bg-gray-50 text-gray-900'}`}>
@@ -165,12 +130,7 @@ export default function ChatDashboard({ username, role, onBack }: DashboardProps
         <div className="max-w-7xl mx-auto px-6 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <button
-                onClick={onBack}
-                className={`p-2 rounded-lg transition-colors ${
-                  theme === 'dark' ? 'hover:bg-gray-800' : 'hover:bg-gray-100'
-                }`}
-              >
+              <button onClick={onBack} className={`p-2 rounded-lg transition-colors ${theme === 'dark' ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}>
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div>
@@ -180,159 +140,121 @@ export default function ChatDashboard({ username, role, onBack }: DashboardProps
                 </p>
               </div>
             </div>
-            <div className={`px-4 py-2 rounded-full ${theme === 'dark' ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
-              <span className="text-sm font-semibold">Last 7 Days</span>
-            </div>
+            <button
+              onClick={() => setShowChatList(!showChatList)}
+              className={`px-4 py-2 rounded-lg font-semibold transition-colors ${theme === 'dark' ? 'bg-blue-500/10 text-blue-400 hover:bg-blue-500/20' : 'bg-blue-50 text-blue-600 hover:bg-blue-100'}`}
+            >
+              {showChatList ? 'Show Analytics' : 'Manage Chats'}
+            </button>
           </div>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
-        {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div className={`p-5 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Conversations</p>
-                <p className="text-2xl font-bold mt-1">{stats.totalChats}</p>
-              </div>
-              <MessageSquare className="w-8 h-8 text-blue-500 opacity-50" />
-            </div>
-          </div>
-
-          <div className={`p-5 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Messages</p>
-                <p className="text-2xl font-bold mt-1">{stats.totalMessages}</p>
-              </div>
-              <BarChart3 className="w-8 h-8 text-green-500 opacity-50" />
-            </div>
-          </div>
-
-          <div className={`p-5 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Avg Response Time</p>
-                <p className="text-2xl font-bold mt-1">{stats.avgResponseTime}s</p>
-              </div>
-              <Clock className="w-8 h-8 text-purple-500 opacity-50" />
-            </div>
-          </div>
-
-          <div className={`p-5 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Tokens Used</p>
-                <p className="text-2xl font-bold mt-1">{(stats.totalTokens / 1000).toFixed(1)}K</p>
-                <p className="text-xs text-blue-500 mt-1">Last 7 days</p>
-              </div>
-              <TrendingUp className="w-8 h-8 text-orange-500 opacity-50" />
-            </div>
-          </div>
-        </div>
-
-        {/* Main Chart */}
-        <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'} mb-6`}>
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold">Activity Overview</h3>
-            <div className="flex gap-2">
-              {['7d', '30d', '90d'].map(range => (
-                <button
-                  key={range}
-                  onClick={() => setTimeRange(range)}
-                  className={`px-3 py-1 text-xs rounded-lg transition-colors ${
-                    timeRange === range
-                      ? 'bg-blue-500 text-white'
-                      : theme === 'dark' ? 'bg-gray-800 text-gray-400 hover:bg-gray-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  {range === '7d' ? '7 days' : range === '30d' ? '30 days' : '90 days'}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="h-64 flex items-end gap-2">
-            {stats.recentActivity.map((day, idx) => {
-              const maxCount = Math.max(...stats.recentActivity.map(d => d.count), 1);
-              const height = (day.count / maxCount) * 100;
-              return (
-                <div key={idx} className="flex-1 flex flex-col items-center gap-2 group">
-                  <div className="relative">
-                    <div className={`absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded text-xs font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity ${
-                      theme === 'dark' ? 'bg-gray-800 text-white' : 'bg-gray-900 text-white'
-                    }`}>
-                      {day.count} {day.count === 1 ? 'chat' : 'chats'}
-                    </div>
-                  </div>
-                  <div className="w-full h-56 flex flex-col justify-end items-center">
-                    <span className={`text-xs font-semibold mb-1 ${
-                      theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-                    }`}>{day.count}</span>
-                    <div
-                      className={`w-full rounded-t transition-all cursor-pointer ${
-                        theme === 'dark' ? 'bg-blue-500 hover:bg-blue-400' : 'bg-blue-600 hover:bg-blue-500'
-                      }`}
-                      style={{ height: `${height}%` }}
-                    />
-                  </div>
-                  <span className={`text-xs font-medium ${
-                    theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-                  }`}>{day.date}</span>
+        {showChatList ? (
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex-1 max-w-md">
+                <div className="relative">
+                  <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`} />
+                  <input
+                    type="text"
+                    placeholder="Search chats..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className={`w-full pl-10 pr-4 py-2 rounded-lg border ${theme === 'dark' ? 'bg-[#1a1f2e] border-gray-800 text-white' : 'bg-white border-gray-200 text-gray-900'}`}
+                  />
                 </div>
-              );
-            })}
-          </div>
-        </div>
+              </div>
+              <button
+                onClick={deleteAllChats}
+                className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors font-semibold flex items-center gap-2"
+              >
+                <Trash2 className="w-4 h-4" />
+                Delete All
+              </button>
+            </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Role Insights */}
-          <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
-            <h3 className="text-lg font-semibold mb-4">{roleInsights.title}</h3>
-            <div className="space-y-4">
-              {roleInsights.metrics.map((metric, idx) => (
-                <div key={idx}>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium">{metric.label}</span>
-                    <span className="text-lg font-bold text-blue-500">{metric.value}</span>
+            <div className={`rounded-xl border ${theme === 'dark' ? 'bg-[#1a1f2e] border-gray-800' : 'bg-white border-gray-200'}`}>
+              <div className={`p-4 border-b ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
+                <h3 className="font-semibold">All Chats ({filteredSessions.length})</h3>
+              </div>
+              <div className={`divide-y ${theme === 'dark' ? 'divide-gray-800' : 'divide-gray-200'}`}>
+                {filteredSessions.length === 0 ? (
+                  <div className="p-8 text-center">
+                    <MessageSquare className={`w-12 h-12 mx-auto mb-3 ${theme === 'dark' ? 'text-gray-600' : 'text-gray-400'}`} />
+                    <p className={theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}>
+                      {searchQuery ? 'No chats found' : 'No chats yet'}
+                    </p>
                   </div>
-                  <div className={`h-2 rounded-full ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-200'}`}>
-                    <div
-                      className="h-full bg-blue-500 rounded-full transition-all"
-                      style={{ width: `${Math.min((metric.value / 20) * 100, 100)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+                ) : (
+                  filteredSessions.map(session => (
+                    <div key={session.id} className={`p-4 hover:bg-opacity-50 transition-colors ${theme === 'dark' ? 'hover:bg-gray-800' : 'hover:bg-gray-50'}`}>
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <h4 className="font-medium mb-1">{session.title}</h4>
+                          <div className="flex items-center gap-4 text-sm">
+                            <span className={theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}>
+                              {new Date(session.timestamp).toLocaleDateString('en-US', { 
+                                month: 'short', 
+                                day: 'numeric', 
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded text-xs ${theme === 'dark' ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
+                              {session.messages.length} messages
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => deleteChat(session.id)}
+                          className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
+                          title="Delete chat"
+                        >
+                          <Trash2 className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
-
-          {/* Top Topics */}
-          <div className={`p-6 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
-            <h3 className="text-lg font-semibold mb-4">Top Topics</h3>
-            <div className="space-y-3">
-              {stats.topTopics.map((topic, idx) => (
-                <div key={idx} className="flex items-center gap-3">
-                  <span className={`w-6 h-6 rounded flex items-center justify-center text-xs font-bold ${
-                    theme === 'dark' ? 'bg-gray-800' : 'bg-gray-100'
-                  }`}>{idx + 1}</span>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-medium capitalize">{topic.topic}</span>
-                      <span className="text-xs text-gray-500">{topic.count}</span>
-                    </div>
-                    <div className={`h-1.5 rounded-full ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-200'}`}>
-                      <div
-                        className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"
-                        style={{ width: `${(topic.count / Math.max(...stats.topTopics.map(t => t.count))) * 100}%` }}
-                      />
-                    </div>
-                  </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className={`p-5 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Chats</p>
+                  <p className="text-2xl font-bold mt-1">{stats.totalChats}</p>
                 </div>
-              ))}
+                <MessageSquare className="w-8 h-8 text-blue-500 opacity-50" />
+              </div>
+            </div>
+
+            <div className={`p-5 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Messages</p>
+                  <p className="text-2xl font-bold mt-1">{stats.totalMessages}</p>
+                </div>
+                <BarChart3 className="w-8 h-8 text-green-500 opacity-50" />
+              </div>
+            </div>
+
+            <div className={`p-5 rounded-xl ${theme === 'dark' ? 'bg-[#1a1f2e]' : 'bg-white'} border ${theme === 'dark' ? 'border-gray-800' : 'border-gray-200'}`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Avg Messages/Chat</p>
+                  <p className="text-2xl font-bold mt-1">{stats.avgMessagesPerChat}</p>
+                </div>
+                <TrendingUp className="w-8 h-8 text-purple-500 opacity-50" />
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
