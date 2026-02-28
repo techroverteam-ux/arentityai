@@ -91,7 +91,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
       Developer: "Hi there! Welcome to AREntity AI.\n\nAs a Developer, I can help you with:\n• Code comparison & impact analysis\n• Security vulnerability detection\n• SBOM dependency analysis\n• Technical root cause identification\n• API, UI, and data model impact assessment\n• Agile metrics (complexity, risk, dev hours)\n\nLet's analyze your code!",
       QA: "Hi there! Welcome to AREntity AI.\n\nAs a QA, I can help you with:\n• Generate XML test cases\n• Positive, negative & boundary scenarios\n• Regression test coverage\n• API & integration test cases\n• Deep impacted area testing\n• SBOM vulnerability testing\n\nLet's ensure quality!",
       Manager: "Hi there! Welcome to AREntity AI.\n\nAs a Manager, I can help you with:\n• Man-hours estimation\n• Story points calculation\n• Risk assessment (Low/Medium/High)\n• Module-wise impact summary\n• Resource allocation planning\n\nLet's plan your sprint!",
-      Business: "Hi there! Welcome to AREntity AI.\n\nAs a Business user, I can help you with:\n• User story refinement\n• Acceptance criteria definition\n• Functional impact analysis\n• Business value assessment\n\nLet's define requirements!"
+      Business: "Hi there! Welcome to AREntity AI.\n\nAs a Business Analyst, I can help you with:\n• Analyze domain & APIs to identify improvements\n• Create context-aware user stories\n• Define acceptance criteria\n• Assess business value & priority\n• Map functional requirements\n\nLet's define requirements!"
     };
 
     const welcomeMsg: Message = {
@@ -340,7 +340,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
           Developer: "Hi there! Welcome to AREntity AI.\n\nAs a Developer, I can help you with:\n• Code comparison & impact analysis\n• Security vulnerability detection\n• SBOM dependency analysis\n• Technical root cause identification\n• API, UI, and data model impact assessment\n• Agile metrics (complexity, risk, dev hours)\n\nLet's analyze your code!",
           QA: "Hi there! Welcome to AREntity AI.\n\nAs a QA, I can help you with:\n• Generate XML test cases\n• Positive, negative & boundary scenarios\n• Regression test coverage\n• API & integration test cases\n• Deep impacted area testing\n• SBOM vulnerability testing\n\nLet's ensure quality!",
           Manager: "Hi there! Welcome to AREntity AI.\n\nAs a Manager, I can help you with:\n• Man-hours estimation\n• Story points calculation\n• Risk assessment (Low/Medium/High)\n• Module-wise impact summary\n• Resource allocation planning\n\nLet's plan your sprint!",
-          Business: "Hi there! Welcome to AREntity AI.\n\nAs a Business user, I can help you with:\n• User story refinement\n• Acceptance criteria definition\n• Functional impact analysis\n• Business value assessment\n\nLet's define requirements!"
+          Business: "Hi there! Welcome to AREntity AI.\n\nAs a Business Analyst, I can help you with:\n• Analyze domain & APIs to identify improvements\n• Create context-aware user stories\n• Define acceptance criteria\n• Assess business value & priority\n• Map functional requirements\n\nLet's define requirements!"
         };
 
         const welcomeMsg: Message = {
@@ -395,6 +395,40 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
     window.location.href = '/?login=true';
   };
 
+  const handleExportTraining = () => {
+    const trainingData = messages
+      .filter(m => m.role === 'user' || m.role === 'assistant')
+      .map(m => ({
+        role: m.role,
+        content: m.content,
+        timestamp: new Date(m.timestamp).toISOString()
+      }));
+
+    const jsonData = {
+      session_id: currentSessionId,
+      user_role: user.role,
+      username: user.username,
+      title: currentSession?.title || 'Untitled',
+      created_at: new Date().toISOString(),
+      messages: trainingData,
+      metadata: {
+        total_messages: trainingData.length,
+        user_messages: trainingData.filter(m => m.role === 'user').length,
+        assistant_messages: trainingData.filter(m => m.role === 'assistant').length
+      }
+    };
+
+    const blob = new Blob([JSON.stringify(jsonData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `training-data-${currentSessionId}-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    alert('🎓 Training data exported!\n\nThis conversation has been saved in JSON format for future LLM training.\n\nFeature: Coming Soon - Agentic AI Training');
+  };
+
   const currentSession = sessions.find(s => s.id === currentSessionId);
 
   if (showDashboard) {
@@ -430,6 +464,7 @@ export default function ChatInterface({ user }: ChatInterfaceProps) {
           }}
           onClearChat={handleClearChat}
           onOpenDashboard={() => setShowDashboard(true)}
+          onExportTraining={handleExportTraining}
         />
         
         <div className="flex flex-1 min-h-0">

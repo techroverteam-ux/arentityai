@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, FolderOpen, Download, Settings, Trash2, Sun, Moon, Shield, BarChart3 } from 'lucide-react';
+import { Search, FolderOpen, Download, Settings, Trash2, Sun, Moon, Shield, BarChart3, Database } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 
 interface ChatHeaderProps {
@@ -11,6 +11,7 @@ interface ChatHeaderProps {
   onClearChat: () => void;
   onOpenSecurity?: () => void;
   onOpenDashboard?: () => void;
+  onExportTraining?: () => void;
 }
 
 export default function ChatHeader({
@@ -21,7 +22,8 @@ export default function ChatHeader({
   onExport,
   onClearChat,
   onOpenSecurity,
-  onOpenDashboard
+  onOpenDashboard,
+  onExportTraining
 }: ChatHeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const [showExportMenu, setShowExportMenu] = useState(false);
@@ -30,10 +32,22 @@ export default function ChatHeader({
     <div className={`h-14 border-b flex items-center justify-between px-2 md:px-4 ${
       theme === 'dark' ? 'bg-[#1a1f29] border-[#2d3748]' : 'bg-white border-gray-200'
     }`}>
-      <h1 className={`text-xs md:text-sm font-medium truncate ${
-        theme === 'dark' ? 'text-white' : 'text-gray-900'
-      }`}>{title}</h1>
+      <div className="flex items-center gap-3">
+        <img 
+          src={theme === 'dark' ? '/logo-light.png' : '/logo.jpeg'} 
+          alt="AREntity AI" 
+          className="h-8 w-auto object-contain"
+        />
+        <h1 className={`text-xs md:text-sm font-medium truncate ${
+          theme === 'dark' ? 'text-white' : 'text-gray-900'
+        }`}>{title}</h1>
+      </div>
       <div className="flex items-center gap-0.5 md:gap-1">
+        <button onClick={onExportTraining} className={`p-1.5 rounded ${
+          theme === 'dark' ? 'text-purple-400 hover:text-purple-300 hover:bg-[#2d3748]' : 'text-purple-600 hover:text-purple-700 hover:bg-gray-100'
+        }`} title="Export for Training (Coming Soon)">
+          <Database size={18} />
+        </button>
         <button onClick={onOpenDashboard} className={`p-1.5 rounded ${
           theme === 'dark' ? 'text-blue-400 hover:text-blue-300 hover:bg-[#2d3748]' : 'text-blue-600 hover:text-blue-700 hover:bg-gray-100'
         }`} title="Dashboard">

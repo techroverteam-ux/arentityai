@@ -220,19 +220,38 @@ router.post('/chat', async (req: Request, res: Response) => {
     
     if (allMentions.length > 0) {
       sendEvent('progress', { message: `AREntity loading project: ${allMentions.join(', ')}` });
+      console.log('[DEBUG] Folder attachments received:', allMentions);
       
       for (const mention of allMentions) {
         try {
           const path = require('path');
+          const fs = require('fs');
           // Resolve relative to backend directory
           const backendDir = path.resolve(__dirname, '../../');
-          const resolvedPath = path.resolve(backendDir, mention);
-          sendEvent('progress', { message: `Scanning ${mention}...` });
+          let resolvedPath = path.resolve(backendDir, mention);
+          
+          console.log('[DEBUG] Trying path:', resolvedPath);
+          
+          // Check if path exists, if not try without resolving
+          if (!fs.existsSync(resolvedPath)) {
+            console.log('[DEBUG] Path not found, trying as absolute:', mention);
+            resolvedPath = mention;
+            if (!fs.existsSync(resolvedPath)) {
+              const errorMsg = `❌ Path not found: "${mention}". Please provide the full path (e.g., /Users/yourname/Documents/project or ../backend)`;
+              console.log('[DEBUG]', errorMsg);
+              sendEvent('progress', { message: errorMsg });
+              continue;
+            }
+          }
+          
+          sendEvent('progress', { message: `✅ Found: ${resolvedPath}` });
+          sendEvent('progress', { message: `Scanning ${resolvedPath}...` });
           const mentionedChunks = projectLoader.loadProject(resolvedPath);
           currentProjectChunks = [...currentProjectChunks, ...mentionedChunks];
-          sendEvent('progress', { message: `Loaded ${mention} (${mentionedChunks.length} files)` });
+          sendEvent('progress', { message: `✅ Loaded ${mentionedChunks.length} files from ${mention}` });
         } catch (error: any) {
-          sendEvent('progress', { message: `Failed to load ${mention}: ${error.message}` });
+          console.log('[DEBUG] Error loading folder:', error.message);
+          sendEvent('progress', { message: `❌ Failed to load ${mention}: ${error.message}` });
         }
       }
     } else {
@@ -287,11 +306,8 @@ router.post('/chat', async (req: Request, res: Response) => {
       
       const needsAnalysis = /analyze|scan|check|review|inspect|impact|security|vulnerabilit|sbom|dependencies|issues|detect/i.test(message);
       
-      // Check if user has uploaded a user story but no project folder
-      const hasUserStory = username && (await import('./upload')).userContexts.get(username)?.userStory;
-      
-      if (needsAnalysis || hasUserStory) {
-        const response = `📂 **Please attach the project folder to analyze**\n\nYou have uploaded a user story, but I need the project codebase to analyze its impact.\n\nPlease:\n1. Click the 📁 folder icon below\n2. Enter the project path (e.g., \`../EloraCraftingArts\`)\n3. Or browse and select your project folder\n\nThen I can analyze the user story impact on your project!`;
+      if (needsAnalysis && currentProjectChunks.length === 0) {
+        const response = `I can help you with that! To provide accurate analysis, please attach your project folder using the 📁 folder icon below.`;
         sendEvent('complete', { response, followUpSuggestions: [] });
         res.end();
         return;
@@ -427,7 +443,30 @@ PROJECT CODEBASE TO ANALYZE IMPACT ON:
       // Use the role from the request (user's logged-in role)
       if (role === 'QA' || role === 'QA/QC') systemPrompt = QA_PROMPT;
       else if (role === 'Manager') systemPrompt = MANAGER_PROMPT;
-      else if (role === 'Business') systemPrompt = BUSINESS_PROMPT;
+      else if (role === 'Business') {
+        systemPrompt = BUSINESS_PROMPT;
+        
+        // STRICT ENFORCEMENT: Block Business users from CODE GENERATION requests only
+        // Allow domain analysis, but prevent code implementation
+        const codeGenerationKeywords = /\b(generate code|write code|create code|code template|implement|show me code|give me code|code example|code snippet)\b/i;
+        if (codeGenerationKeywords.test(message)) {
+          const blockedResponse = `🚫 **I'm a Business Analyst and cannot generate code implementations.**
+
+I can analyze the domain and create user stories, but for actual code:
+• **Switch to Developer role** for code generation
+
+What I can help you with:
+1. ✅ Analyze the domain/API to identify improvements
+2. ✅ Create user stories based on domain analysis
+3. ✅ Define business requirements
+4. ✅ Suggest what features are needed
+
+Would you like me to analyze the domain and create a user story instead?`;
+          sendEvent('complete', { response: blockedResponse, followUpSuggestions: [] });
+          res.end();
+          return;
+        }
+      }
       else if (role === 'Developer') systemPrompt = DEVELOPER_PROMPT;
     }
 

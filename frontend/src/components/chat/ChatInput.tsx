@@ -69,24 +69,22 @@ export default function ChatInput({ onSend, disabled }: ChatInputProps) {
     modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50';
     modal.innerHTML = `
       <div class="${theme === 'dark' ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'} rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
-        <h3 class="text-lg font-semibold mb-4 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}">Add Folder</h3>
+        <h3 class="text-lg font-semibold mb-4 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}">Add Project Folder</h3>
+        <div class="text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'} mb-3">
+          Enter the <strong>full path</strong> to your project folder:
+        </div>
         <input 
           id="folder-path-input" 
           type="text" 
-          placeholder="Enter folder path (e.g., ../backend)" 
+          placeholder="/Users/username/projects/my-app" 
           class="w-full px-3 py-2 rounded border ${theme === 'dark' ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'} mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
-        <div class="text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'} mb-3">
-          Or select from your system:
+        <div class="text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-500'} mb-4">
+          Examples:<br/>
+          • /Users/yourname/Documents/project<br/>
+          • ../backend (relative path)<br/>
+          • ~/projects/my-app
         </div>
-        <input 
-          id="folder-browser" 
-          type="file" 
-          webkitdirectory 
-          directory 
-          multiple 
-          class="w-full mb-4 text-sm ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}"
-        />
         <div class="flex gap-2">
           <button id="folder-cancel" class="flex-1 px-4 py-2 rounded font-medium ${theme === 'dark' ? 'bg-gray-800 hover:bg-gray-700 text-white' : 'bg-gray-200 hover:bg-gray-300 text-gray-900'} transition-colors">Cancel</button>
           <button id="folder-ok" class="flex-1 px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors">Add Folder</button>
@@ -96,18 +94,9 @@ export default function ChatInput({ onSend, disabled }: ChatInputProps) {
     
     document.body.appendChild(modal);
     const input = document.getElementById('folder-path-input') as HTMLInputElement;
-    const browser = document.getElementById('folder-browser') as HTMLInputElement;
     input?.focus();
     
     const cleanup = () => document.body.removeChild(modal);
-    
-    browser?.addEventListener('change', (e: any) => {
-      const files = e.target.files;
-      if (files && files.length > 0) {
-        const path = files[0].webkitRelativePath.split('/')[0];
-        input.value = path;
-      }
-    });
     
     document.getElementById('folder-cancel')?.addEventListener('click', cleanup);
     document.getElementById('folder-ok')?.addEventListener('click', () => {

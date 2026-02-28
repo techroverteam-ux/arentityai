@@ -49,31 +49,53 @@ export default function ChatMessages({
       {messages.length === 1 && messages[0].role === 'assistant' && messages[0].content.includes('Welcome to AREntity AI') ? (
         <div className="flex items-center justify-center h-full">
           <div className="max-w-3xl px-6">
-            <div className="text-center mb-6">
-              <h2 className={`text-3xl font-bold mb-2 ${
-                theme === 'dark' ? 'text-white' : 'text-gray-900'
-              }`}>Welcome to AREntity AI</h2>
-              <div className="h-1 w-20 bg-gradient-to-r from-blue-500 to-purple-600 mx-auto rounded"></div>
+            <div className="text-center mb-8">
+              <h2 className={`text-4xl font-bold mb-3 bg-gradient-to-r from-blue-500 via-purple-600 to-pink-500 bg-clip-text text-transparent`}>
+                Welcome to AREntity AI
+              </h2>
+              <div className="h-1 w-32 bg-gradient-to-r from-blue-500 via-purple-600 to-pink-500 mx-auto rounded-full"></div>
             </div>
-            <div className={`rounded-xl p-6 border shadow-xl ${
+            
+            <div className={`rounded-2xl p-8 border-2 shadow-2xl backdrop-blur-sm ${
               theme === 'dark' 
-                ? 'bg-gradient-to-br from-[#1a1f29] to-[#0f1419] border-[#2d3748]'
-                : 'bg-gradient-to-br from-white to-gray-50 border-gray-200'
+                ? 'bg-gradient-to-br from-[#1a1f29]/90 to-[#0f1419]/90 border-[#2d3748]'
+                : 'bg-gradient-to-br from-white/90 to-gray-50/90 border-gray-200'
             }`}>
-              <div className={`leading-relaxed space-y-3 ${
+              <div className={`leading-relaxed space-y-4 ${
                 theme === 'dark' ? 'text-gray-200' : 'text-gray-700'
               }`}>
                 {messages[0].content.split('\n').slice(2).map((line, idx) => {
                   if (line.startsWith('As a')) {
-                    return <div key={idx} className="text-blue-500 font-semibold text-base mb-2">{line}</div>;
+                    return (
+                      <div key={idx} className="flex items-center gap-2 mb-4">
+                        <span className="text-2xl">👤</span>
+                        <span className="text-blue-500 font-semibold text-lg">{line}</span>
+                      </div>
+                    );
                   }
                   if (line.startsWith('•')) {
-                    return <div key={idx} className="flex items-start gap-3 ml-2"><span className="text-blue-500 text-lg">•</span><span className="text-sm">{line.substring(2)}</span></div>;
+                    return (
+                      <div key={idx} className="flex items-start gap-3 ml-8 py-1">
+                        <span className="text-blue-500 text-xl mt-0.5">✓</span>
+                        <span className="text-base">{line.substring(2)}</span>
+                      </div>
+                    );
                   }
                   if (line.includes('Let\'s')) {
-                    return <div key={idx} className="text-green-500 font-medium text-base mt-4 text-center">{line}</div>;
+                    return (
+                      <div key={idx} className="mt-6 pt-4 border-t ${
+                        theme === 'dark' ? 'border-gray-700' : 'border-gray-200'
+                      }">
+                        <div className="text-center">
+                          <span className="inline-flex items-center gap-2 text-green-500 font-semibold text-lg">
+                            <span className="text-2xl">🚀</span>
+                            {line}
+                          </span>
+                        </div>
+                      </div>
+                    );
                   }
-                  return line ? <div key={idx} className="text-sm">{line}</div> : null;
+                  return line ? <div key={idx} className="text-base">{line}</div> : null;
                 })}
               </div>
             </div>

@@ -19,8 +19,10 @@ export class RAGService {
     let score = 0;
 
     for (const token of queryTokens) {
-      const contentMatches = (contentLower.match(new RegExp(token, 'g')) || []).length;
-      const pathMatches = (filePathLower.match(new RegExp(token, 'g')) || []).length;
+      // Escape special regex characters
+      const escapedToken = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const contentMatches = (contentLower.match(new RegExp(escapedToken, 'g')) || []).length;
+      const pathMatches = (filePathLower.match(new RegExp(escapedToken, 'g')) || []).length;
       
       score += contentMatches * 1;
       score += pathMatches * 5;
