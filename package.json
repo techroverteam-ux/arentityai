@@ -6,6 +6,7 @@
     "start": "./start.sh",
     "stop": "./stop.sh",
     "dev": "./start.sh",
+    "build": "cd frontend && npm install && npm run build",
     "logs:backend": "tail -f backend.log",
     "logs:frontend": "tail -f frontend.log"
   }

@@ -16,6 +16,7 @@ interface MessageBubbleProps {
     metadata?: {
       type?: 'developer' | 'qa' | 'manager' | 'business';
       data?: any;
+      followUpSuggestions?: string[];
     };
   };
   userRole: string;
