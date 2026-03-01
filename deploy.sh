@@ -29,7 +29,7 @@ if git remote | grep -q origin; then
     echo "✅ Remote 'origin' already exists"
 else
     echo "🔗 Adding remote..."
-    git remote add origin git@github.com:techroverteam-ux/arentityai.git
+    git remote add origin git@github.com-techrover:techroverteam-ux/arentityai.git
 fi
 
 # Push
